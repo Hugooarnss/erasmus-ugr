@@ -1,0 +1,74 @@
+# ============================================================================
+#  Bloques para config/config.prod.yml — tema "Erasmus · Experiencias UGR"
+#
+#  Cómo usarlo: abre config/config.prod.yml y, para cada bloque de abajo,
+#  SUSTITUYE el bloque con el mismo nombre si ya existe (themes, mediaViewer,
+#  homePage, geospatialMapViewer) o AÑÁDELO al final si no existe.
+#  No dejes el mismo bloque dos veces en el fichero.
+# ============================================================================
+
+# 1) Activar el tema "custom" con el favicon del logo
+themes:
+  - name: custom
+    headTags:
+      - tagName: link
+        attributes:
+          rel: icon
+          href: assets/custom/images/favicons/favicon.ico
+          sizes: any
+      - tagName: link
+        attributes:
+          rel: icon
+          href: assets/custom/images/favicons/favicon.svg
+          type: image/svg+xml
+      - tagName: link
+        attributes:
+          rel: apple-touch-icon
+          href: assets/custom/images/favicons/apple-touch-icon.png
+      - tagName: link
+        attributes:
+          rel: manifest
+          href: assets/custom/images/favicons/manifest.webmanifest
+
+# 2) Requisito "contenido multimedia visible desde la plataforma":
+#    galería de imágenes y reproductor de vídeo en la ficha de cada ítem
+mediaViewer:
+  image: true
+  video: true
+
+# 3) Portada
+homePage:
+  recentSubmissions:
+    pageSize: 6
+    sortField: 'dc.date.accessioned'
+  topLevelCommunityList:
+    pageSize: 5
+  showDiscoverFilters: false
+
+# 4) Requisito "geolocalización": mapas nativos de DSpace 9
+#    - mapa en la ficha de cada ítem (campo dcterms.spatial)
+#    - "Explorar > Mapa" (/browse/map) con todos los destinos
+#    - vista "mapa" en los resultados de búsqueda
+geospatialMapViewer:
+  spatialMetadataFields:
+    - 'dcterms.spatial'
+  spatialFacetDiscoveryConfiguration: 'geospatial'
+  spatialPointFilterName: 'point'
+  enableItemPageFields: true
+  enableBrowseMap: true
+  enableSearchViewMode: true
+  tileProviders:
+    - 'OpenStreetMap.Mapnik'
+  defaultCentrePoint:
+    lat: 48.5
+    lng: 10.0
+
+# 5) Toda la interfaz en español (aunque el navegador esté en inglés)
+fallbackLanguage: es
+languages:
+  - code: es
+    label: Español
+    active: true
+  - code: en
+    label: English
+    active: false

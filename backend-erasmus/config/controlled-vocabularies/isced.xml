@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Clasificación Internacional Normalizada de la Educación: campos de educación y formación
+     (ISCED-F 2013, UNESCO). Es la clasificación que usan los acuerdos interinstitucionales
+     Erasmus+ para indicar el área de estudios. Etiquetas en español según la CNED-F (INE). -->
+<node id="isced" label="Campos de educación y formación (ISCED-F 2013)">
+	<isComposedBy>
+		<node id="isced-01" label="Educación">
+			<isComposedBy>
+				<node id="isced-011" label="Educación"/>
+			</isComposedBy>
+		</node>
+		<node id="isced-02" label="Artes y humanidades">
+			<isComposedBy>
+				<node id="isced-021" label="Artes"/>
+				<node id="isced-022" label="Humanidades (excepto idiomas)"/>
+				<node id="isced-023" label="Idiomas"/>
+			</isComposedBy>
+		</node>
+		<node id="isced-03" label="Ciencias sociales, periodismo y documentación">
+			<isComposedBy>
+				<node id="isced-031" label="Ciencias sociales y del comportamiento"/>
+				<node id="isced-032" label="Periodismo y documentación"/>
+			</isComposedBy>
+		</node>
+		<node id="isced-04" label="Negocios, administración y derecho">
+			<isComposedBy>
+				<node id="isced-041" label="Educación comercial y administración"/>
+				<node id="isced-042" label="Derecho"/>
+			</isComposedBy>
+		</node>
+		<node id="isced-05" label="Ciencias naturales, químicas, físicas y matemáticas">
+			<isComposedBy>
+				<node id="isced-051" label="Ciencias de la vida"/>
+				<node id="isced-052" label="Medio ambiente"/>
+				<node id="isced-053" label="Ciencias químicas, físicas y geológicas"/>
+				<node id="isced-054" label="Matemáticas y estadística"/>
+			</isComposedBy>
+		</node>
+		<node id="isced-06" label="Tecnologías de la información y las comunicaciones (TIC)">
+			<isComposedBy>
+				<node id="isced-061" label="Tecnologías de la información y las comunicaciones (TIC)"/>
+			</isComposedBy>
+		</node>
+		<node id="isced-07" label="Ingeniería, industria y construcción">
+			<isComposedBy>
+				<node id="isced-071" label="Ingeniería y profesiones afines"/>
+				<node id="isced-072" label="Industria manufacturera y producción"/>
+				<node id="isced-073" label="Arquitectura y construcción"/>
+			</isComposedBy>
+		</node>
+		<node id="isced-08" label="Agricultura, ganadería, silvicultura, pesca y veterinaria">
+			<isComposedBy>
+				<node id="isced-081" label="Agricultura y ganadería"/>
+				<node id="isced-082" label="Silvicultura"/>
+				<node id="isced-083" label="Pesca"/>
+				<node id="isced-084" label="Veterinaria"/>
+			</isComposedBy>
+		</node>
+		<node id="isced-09" label="Salud y servicios sociales">
+			<isComposedBy>
+				<node id="isced-091" label="Salud"/>
+				<node id="isced-092" label="Servicios sociales"/>
+			</isComposedBy>
+		</node>
+		<node id="isced-10" label="Servicios">
+			<isComposedBy>
+				<node id="isced-101" label="Servicios personales"/>
+				<node id="isced-102" label="Servicios de higiene y salud laboral"/>
+				<node id="isced-103" label="Servicios de seguridad"/>
+				<node id="isced-104" label="Servicios de transporte"/>
+			</isComposedBy>
+		</node>
+	</isComposedBy>
+</node>

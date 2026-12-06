@@ -1,0 +1,76 @@
+<div class="container" *ngVar="(itemRD$ | async) as itemRD">
+  @if (itemRD?.hasSucceeded) {
+    <div class="item-page" @fadeInOut>
+      @if (itemRD?.payload; as item) {
+        <div>
+          <ds-item-alerts [item]="item"></ds-item-alerts>
+          <ds-item-versions-notice [item]="item"></ds-item-versions-notice>
+          @if (!item.isWithdrawn || (isAdmin$|async)) {
+            <div class="full-item-info">
+              <div class="d-flex flex-row">
+                <ds-item-page-title-field class="me-auto" [item]="item"></ds-item-page-title-field>
+                <ds-dso-edit-menu></ds-dso-edit-menu>
+              </div>
+              @if (!fromSubmissionObject) {
+                <div class="simple-view-link my-3">
+                  <a class="btn btn-outline-primary" [routerLink]="[(itemPageRoute$ | async)]">
+                    {{"item.page.link.simple" | translate}}
+                  </a>
+                </div>
+              }
+              <!-- Registro completo: etiqueta legible + campo estándar (Dublin Core / DCTERMS / esquema erasmus) -->
+              <p class="ex-record__intro">
+                <i class="fas fa-circle-info me-1" aria-hidden="true"></i>
+                Registro completo de metadatos. Cada dato indica el campo estándar en el que se guarda.
+              </p>
+              <div class="table-responsive ex-record">
+                <table class="table">
+                  <thead class="visually-hidden">
+                    <tr><th scope="col">Campo</th><th scope="col">Valor</th><th scope="col">Idioma</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (mdEntry of (metadata$ | async) | keyvalue: ordenCampos; track mdEntry.key) {
+                      @for (mdValue of mdEntry.value; track $index; let first = $first) {
+                        <tr [class.ex-record__cont]="!first">
+                          <th scope="row" class="ex-record__field">
+                            @if (first) {
+                              <span class="ex-record__label">{{ etiqueta(mdEntry.key) }}</span>
+                              <code class="ex-record__key">{{ mdEntry.key }}</code>
+                            }
+                          </th>
+                          <td class="ex-record__value">{{ mdValue.value }}</td>
+                          <td class="ex-record__lang">
+                            @if (mdValue.language) {
+                              <span class="ex-record__badge">{{ mdValue.language }}</span>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <ds-item-page-full-file-section [item]="item"></ds-item-page-full-file-section>
+              <ds-item-page-collections [item]="item"></ds-item-page-collections>
+              <ds-item-versions class="mt-2" [item]="item"></ds-item-versions>
+              @if (fromSubmissionObject) {
+                <div class="button-row bottom">
+                  <div class="text-end">
+                    <button class="btn btn-outline-secondary me-1" (click)="back()"><i
+                    class="fas fa-arrow-left"></i> {{'item.page.return' | translate}}</button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+  @if (itemRD?.hasFailed) {
+    <ds-error message="{{'error.item' | translate}}"></ds-error>
+  }
+  @if (itemRD?.isLoading) {
+    <ds-loading message="{{'loading.item' | translate}}"></ds-loading>
+  }
+</div>

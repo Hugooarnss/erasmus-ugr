@@ -1,0 +1,28 @@
+
+# >>> ERASMUS-UGR INICIO (no editar a mano: lo gestiona instalar-backend.sh)
+#---------------------------------------------------------------#
+#  REPOSITORIO DE EXPERIENCIAS ERASMUS (UGR)                     #
+#  Añadir al final de /dspace/config/local.cfg                   #
+#---------------------------------------------------------------#
+
+# Nombre del repositorio (correos, OAI-PMH, cabeceras)
+dspace.name = Erasmus - Experiencias UGR
+
+# Acceso restringido: las cuentas las crea el centro, no hay autorregistro
+user.registration = false
+
+# Permitir envíos sin ficheros (un testimonio solo de texto es válido)
+webui.submit.upload.required = false
+
+# Índices de navegación extra: "Explorar > Por destino / universidad / curso"
+webui.browse.index.5 = destino:metadata:dc.coverage.spatial:text
+webui.browse.index.6 = universidad:metadata:erasmus.universidad:text
+webui.browse.index.7 = curso:metadata:dc.coverage.temporal:text
+
+# Vocabularios controlados: guardar solo la etiqueta elegida (sin la ruta "Padre::Hijo")
+vocabulary.plugin.isced.hierarchy.store = false
+vocabulary.plugin.temaserasmus.hierarchy.store = false
+
+# Ocultar el vocabulario de ejemplo de DSpace (srsc) en el menú "Explorar"
+webui.browse.vocabularies.disabled = srsc
+# <<< ERASMUS-UGR FIN

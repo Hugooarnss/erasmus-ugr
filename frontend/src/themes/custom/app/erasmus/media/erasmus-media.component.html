@@ -1,0 +1,86 @@
+@if (estado === 'cargando') {
+  <div class="ex-gal ex-gal--skeleton" aria-hidden="true"><div class="ex-gal__main"></div></div>
+}
+
+@if (fotos.length) {
+  <figure class="ex-gal">
+    <button type="button" class="ex-gal__main" (click)="abrir(activa)"
+      [attr.aria-label]="'Ampliar foto ' + (activa + 1) + ' de ' + fotos.length">
+      @if (fotos[activa].url) {
+        <img [src]="fotos[activa].url" [alt]="fotos[activa].descripcion || fotos[activa].titulo">
+      } @else {
+        <span class="ex-gal__loading"><i class="fas fa-image" aria-hidden="true"></i></span>
+      }
+      <span class="ex-gal__zoom" aria-hidden="true"><i class="fas fa-expand"></i></span>
+      @if (fotos.length > 1) {
+        <span class="ex-gal__count">{{ activa + 1 }} / {{ fotos.length }}</span>
+      }
+    </button>
+    @if (fotos.length > 1) {
+      <div class="ex-gal__strip" role="list">
+        @for (f of fotos; track f.uuid; let i = $index) {
+          <button type="button" role="listitem" class="ex-gal__thumb" [class.is-active]="i === activa"
+            (click)="ver(i)" [attr.aria-label]="'Ver foto ' + (i + 1)">
+            @if (f.url) {
+              <img [src]="f.url" alt="">
+            }
+          </button>
+        }
+      </div>
+    }
+    @if (fotos[activa].descripcion) {
+      <figcaption>{{ fotos[activa].descripcion }}</figcaption>
+    }
+  </figure>
+}
+
+@for (v of videos; track v.uuid) {
+  <div class="ex-vid">
+    @if (v.url) {
+      <video controls autoplay [src]="v.url"></video>
+    } @else {
+      <button type="button" class="ex-vid__play" (click)="reproducir(v)">
+        <i class="fas" [class.fa-play]="!v.cargando" [class.fa-spinner]="v.cargando" [class.fa-spin]="v.cargando" aria-hidden="true"></i>
+        <span>{{ v.descripcion || 'Ver vídeo' }}</span>
+      </button>
+    }
+  </div>
+}
+
+@if (documentos.length) {
+  <div class="ex-docs">
+    @for (d of documentos; track d.uuid) {
+      <a class="ex-doc" [routerLink]="['/bitstreams', d.uuid, 'download']" target="_blank" rel="noopener">
+        <span class="ex-doc__icon"><i class="fas {{ d.icono }}" aria-hidden="true"></i></span>
+        <span class="ex-doc__text">
+          <strong>{{ d.titulo }}</strong>
+          <small>{{ d.tipo }}@if (d.tamano) { · {{ d.tamano }} } · se abre en otra pestaña</small>
+        </span>
+        <i class="fas fa-arrow-up-right-from-square ex-doc__go" aria-hidden="true"></i>
+      </a>
+    }
+  </div>
+}
+
+@if (estado === 'error') {
+  <p class="ex-media-error"><i class="fas fa-triangle-exclamation me-1" aria-hidden="true"></i>No se han podido cargar los ficheros.</p>
+}
+
+@if (visor && fotos.length) {
+  <div class="ex-lb" role="dialog" aria-modal="true" aria-label="Visor de fotos" (click)="cerrar()">
+    <button type="button" class="ex-lb__close" (click)="cerrar()" aria-label="Cerrar"><i class="fas fa-xmark"></i></button>
+    @if (fotos.length > 1) {
+      <button type="button" class="ex-lb__nav ex-lb__nav--prev" (click)="mover(-1, $event)" aria-label="Foto anterior"><i class="fas fa-chevron-left"></i></button>
+      <button type="button" class="ex-lb__nav ex-lb__nav--next" (click)="mover(1, $event)" aria-label="Foto siguiente"><i class="fas fa-chevron-right"></i></button>
+    }
+    <figure class="ex-lb__fig" (click)="$event.stopPropagation()">
+      @if (fotos[activa].url) {
+        <img [src]="fotos[activa].url" [alt]="fotos[activa].descripcion || fotos[activa].titulo">
+      }
+      <figcaption>
+        {{ fotos[activa].descripcion || fotos[activa].titulo }}
+        @if (fotos.length > 1) { <span>· {{ activa + 1 }} / {{ fotos.length }}</span> }
+      </figcaption>
+    </figure>
+  </div>
+}

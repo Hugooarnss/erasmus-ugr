@@ -1,0 +1,89 @@
+@import '../../../../../app/item-page/full/full-item-page.component.scss';
+
+.ex-record__intro {
+  margin: 0 0 .75rem;
+  font-size: .9rem;
+  color: var(--ex-muted);
+
+  i {
+    color: var(--ex-blue);
+  }
+}
+
+.ex-record {
+  border-radius: var(--ex-radius);
+  border: 1px solid var(--ex-line);
+  background: #fff;
+  box-shadow: var(--ex-shadow);
+  margin-bottom: 1.5rem;
+
+  table {
+    margin: 0;
+  }
+
+  tr {
+    border-top: 1px solid var(--ex-line);
+
+    &:first-child {
+      border-top: 0;
+    }
+
+    // Valores repetidos del mismo campo: sin línea entre ellos
+    &.ex-record__cont {
+      border-top: 0;
+
+      th, td {
+        padding-top: 0;
+      }
+    }
+  }
+
+  th, td {
+    border: 0;
+    padding: .7rem 1rem;
+    vertical-align: top;
+  }
+}
+
+.ex-record__field {
+  width: 30%;
+  min-width: 13rem;
+  background: var(--ex-paper);
+}
+
+.ex-record__label {
+  display: block;
+  font-weight: 800;
+  color: var(--ex-navy);
+}
+
+.ex-record__key {
+  display: inline-block;
+  margin-top: .15rem;
+  padding: .05rem .4rem;
+  border-radius: .3rem;
+  background: var(--ex-sky-100);
+  color: var(--ex-blue);
+  font-size: .75rem;
+}
+
+.ex-record__value {
+  white-space: pre-line;
+  color: var(--ex-ink);
+}
+
+.ex-record__lang {
+  width: 3.5rem;
+  text-align: right;
+}
+
+.ex-record__badge {
+  padding: .1rem .45rem;
+  border-radius: 1rem;
+  background: var(--ex-paper);
+  border: 1px solid var(--ex-line);
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--ex-muted);
+  text-transform: uppercase;
+}

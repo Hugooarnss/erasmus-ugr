@@ -1,0 +1,57 @@
+// Variables CSS del tema. Los componentes del tema usan las --ex-* para no
+// depender de las variables Sass (que en los componentes son las de DSpace).
+
+:root {
+  /* Paleta Erasmus */
+  --ex-navy: #0e2462;
+  --ex-blue: #1f3fa6;
+  --ex-blue-600: #2a52c9;
+  --ex-sky: #4aa3e8;
+  --ex-sky-100: #e3f1fd;
+  --ex-yellow: #ffcc1f;
+  --ex-coral: #f26a3d;
+  --ex-magenta: #d61f6b;
+  --ex-green: #5bbf6a;
+  --ex-ink: #1d2742;
+  --ex-muted: #5b6478;
+  --ex-paper: #f7f9fe;
+  --ex-line: #dfe6f5;
+
+  --ex-gradient-hero: linear-gradient(135deg, #0e2462 0%, #1f3fa6 55%, #2f6fd6 100%);
+  --ex-gradient-accent: linear-gradient(90deg, #f26a3d 0%, #d61f6b 100%);
+  --ex-gradient-stripe: linear-gradient(90deg, #1f3fa6 0%, #4aa3e8 30%, #ffcc1f 55%, #f26a3d 78%, #d61f6b 100%);
+
+  --ex-font-display: 'Archivo Black', 'DM Sans', Impact, sans-serif;
+  --ex-radius: 1rem;
+  --ex-radius-sm: .6rem;
+  --ex-shadow: 0 10px 30px -12px rgba(14, 36, 98, .28);
+  --ex-shadow-hover: 0 18px 40px -14px rgba(14, 36, 98, .42);
+
+  /* Ajustes de DSpace */
+  --bs-border-radius: .6rem;
+  --bs-border-radius-sm: .45rem;
+  --bs-border-radius-lg: 1rem;
+
+  @include media-breakpoint-up(md) {
+    --ds-header-logo-height: 60px;
+    --ds-header-height: 84px;
+  }
+  @include media-breakpoint-down(md) {
+    --ds-header-logo-height: 42px;
+    --ds-header-height: 72px;
+  }
+
+  --ds-header-navbar-border-bottom-height: 0;
+  --ds-expandable-navbar-border-top-color: #ffffff;
+  --ds-expandable-navbar-border-top-height: 0;
+  --ds-expandable-navbar-padding-top: 0;
+
+  --ds-navbar-item-horizontal-padding: .5rem;
+
+  --ds-footer-bg: var(--ex-navy);
+  --ds-footer-border: 0;
+  --ds-breadcrumb-bg: var(--ex-paper);
+
+  --ds-item-page-img-field-default-inline-height: 24px;
+  --ds-item-page-img-field-ror-inline-height: var(--ds-item-page-img-field-default-inline-height);
+}

@@ -1,0 +1,68 @@
+@if (data.estado === 'cargando' || (data.estado === 'ok' && data.destinos.length > 0)) {
+  <section class="ex-destinos" aria-labelledby="ex-destinos-title">
+    <header class="ex-destinos__head">
+      <div>
+        <span class="ex-kicker"><i class="fas fa-fire" aria-hidden="true"></i> Destinos destacados</span>
+        <h2 id="ex-destinos-title" class="ex-display">¿Dónde repetirían?</h2>
+      </div>
+      <div class="ex-tabs" role="group" aria-label="Ordenar destinos">
+        <button type="button" class="ex-tab" [class.is-active]="modo === 'populares'"
+          [attr.aria-pressed]="modo === 'populares'" (click)="cambiar('populares')">
+          <i class="fas fa-users me-1" aria-hidden="true"></i> Más populares
+        </button>
+        <button type="button" class="ex-tab" [class.is-active]="modo === 'valorados'"
+          [attr.aria-pressed]="modo === 'valorados'" (click)="cambiar('valorados')">
+          <i class="fas fa-star me-1" aria-hidden="true"></i> Mejor valorados
+        </button>
+      </div>
+    </header>
+
+    <div class="ex-destinos__grid">
+      @if (data.estado === 'cargando') {
+        @for (h of huecos; track h) {
+          <div class="ex-dest ex-dest--skeleton" aria-hidden="true">
+            <div class="ex-dest__media"></div>
+            <div class="ex-dest__body"><span></span><span></span><span></span></div>
+          </div>
+        }
+      } @else {
+        @for (d of lista; track d.key; let i = $index) {
+          <article class="ex-dest" [style.animation-delay]="i * 60 + 'ms'">
+            <a class="ex-dest__media" routerLink="/search" [queryParams]="query(d)"
+              [class.has-image]="!!fotos[d.key]"
+              [style.background-image]="fotos[d.key] ? 'url(' + fotos[d.key] + ')' : null"
+              [attr.aria-label]="'Ver los testimonios de ' + d.place">
+              <span class="ex-dest__rank">{{ i + 1 }}</span>
+              <span class="ex-dest__count">
+                <i class="fas fa-quote-left me-1" aria-hidden="true"></i>
+                {{ d.testimonios.length }} {{ d.testimonios.length === 1 ? 'testimonio' : 'testimonios' }}
+              </span>
+            </a>
+            <div class="ex-dest__body">
+              <h3 class="ex-dest__city">{{ d.city }}</h3>
+              <p class="ex-dest__country">{{ d.country }}</p>
+              <div class="ex-dest__score">
+                <ds-erasmus-stars [value]="d.media.global"></ds-erasmus-stars>
+                <strong>{{ fmtNota(d.media.global) }}</strong>
+              </div>
+              <ul class="ex-dest__tags">
+                @if (coste(d)) {
+                  <li><i class="fas fa-euro-sign" aria-hidden="true"></i> Coste: {{ coste(d) }}</li>
+                }
+                @if (d.media.ambiente !== null) {
+                  <li><i class="fas fa-champagne-glasses" aria-hidden="true"></i> Ambiente {{ fmtNota(d.media.ambiente) }}</li>
+                }
+                @if (exigencia(d)) {
+                  <li><i class="fas fa-book" aria-hidden="true"></i> Exigencia: {{ exigencia(d) }}</li>
+                }
+              </ul>
+              @if (d.universidades.length) {
+                <p class="ex-dest__unis">{{ d.universidades.slice(0, 2).join(' · ') }}</p>
+              }
+            </div>
+          </article>
+        }
+      }
+    </div>
+  </section>
+}

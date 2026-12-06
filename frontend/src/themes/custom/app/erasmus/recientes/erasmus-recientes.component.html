@@ -1,0 +1,51 @@
+@if (data.estado === 'cargando' || (data.estado === 'ok' && data.testimonios.length > 0)) {
+  <section class="ex-recientes" aria-labelledby="ex-recientes-title">
+    <header class="ex-recientes__head">
+      <div>
+        <span class="ex-kicker"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Recién llegados</span>
+        <h2 id="ex-recientes-title" class="ex-display">Últimos testimonios</h2>
+      </div>
+      <a routerLink="/search" [queryParams]="ordenReciente" class="ex-recientes__all">
+        Ver todos <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i>
+      </a>
+    </header>
+
+    <div class="ex-recientes__grid">
+      @if (data.estado === 'cargando') {
+        @for (h of huecos; track h) {
+          <div class="ex-tcard ex-tcard--skeleton" aria-hidden="true">
+            <div class="ex-tcard__img"></div>
+            <div class="ex-tcard__body"><span></span><span></span><span></span></div>
+          </div>
+        }
+      } @else {
+        @for (t of lista; track t.uuid) {
+          <article class="ex-tcard">
+            <a class="ex-tcard__img" [routerLink]="['/items', t.uuid]" tabindex="-1" aria-hidden="true"
+              [class.has-image]="!!fotos[t.uuid]"
+              [style.background-image]="fotos[t.uuid] ? 'url(' + fotos[t.uuid] + ')' : null">
+              @if (t.place) {
+                <span class="ex-tcard__place"><i class="fas fa-location-dot me-1"></i>{{ t.place }}</span>
+              }
+            </a>
+            <div class="ex-tcard__body">
+              <h3 class="ex-tcard__title"><a [routerLink]="['/items', t.uuid]">{{ t.title }}</a></h3>
+              <p class="ex-tcard__meta">
+                {{ t.author }}@if (t.course) { · {{ t.course }} }
+              </p>
+              @if (t.val.global !== null) {
+                <div class="ex-tcard__score">
+                  <ds-erasmus-stars [value]="t.val.global" [size]="14"></ds-erasmus-stars>
+                  <span>{{ fmtNota(t.val.global) }}</span>
+                </div>
+              }
+              @if (extracto(t)) {
+                <p class="ex-tcard__excerpt">{{ extracto(t) }}</p>
+              }
+            </div>
+          </article>
+        }
+      }
+    </div>
+  </section>
+}

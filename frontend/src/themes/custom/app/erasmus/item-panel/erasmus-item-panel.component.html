@@ -1,0 +1,86 @@
+<section class="ex-ip" aria-label="Resumen de la experiencia Erasmus">
+  <ul class="ex-ip__facts">
+    @if (destino) {
+      <li class="ex-ip__fact ex-ip__fact--main">
+        <i class="fas fa-location-dot" aria-hidden="true"></i>
+        <a routerLink="/search" [queryParams]="queryDestino" title="Ver todas las experiencias de este destino">{{ destino }}</a>
+      </li>
+    }
+    @for (a of autores; track a) {
+      <li class="ex-ip__fact" title="Estudiante"><i class="fas fa-user-graduate" aria-hidden="true"></i>{{ a }}</li>
+    }
+    @if (universidad) {
+      <li class="ex-ip__fact"><i class="fas fa-building-columns" aria-hidden="true"></i>{{ universidad }}</li>
+    }
+    @if (curso) {
+      <li class="ex-ip__fact"><i class="fas fa-calendar" aria-hidden="true"></i>Curso {{ curso }}</li>
+    }
+    @if (duracion) {
+      <li class="ex-ip__fact"><i class="fas fa-hourglass-half" aria-hidden="true"></i>{{ duracion }}</li>
+    }
+    @if (idiomas.length) {
+      <li class="ex-ip__fact"><i class="fas fa-language" aria-hidden="true"></i>Clases en {{ idiomas.join(', ').toLowerCase() }}</li>
+    }
+    @if (titulacion) {
+      <li class="ex-ip__fact"><i class="fas fa-graduation-cap" aria-hidden="true"></i>{{ titulacion }}</li>
+    }
+    @if (area) {
+      <li class="ex-ip__fact" title="Área de estudios (ISCED-F 2013)"><i class="fas fa-shapes" aria-hidden="true"></i>{{ area }}</li>
+    }
+  </ul>
+
+  @if (global !== null || aspectos.length) {
+    <div class="ex-ip__ratings">
+      @if (global !== null) {
+        <div class="ex-ip__global">
+          <span class="ex-ip__big">{{ global }}</span>
+          <div>
+            <ds-erasmus-stars [value]="global" [size]="20"></ds-erasmus-stars>
+            <p>{{ globalTexto || 'Valoración global' }}</p>
+          </div>
+        </div>
+      }
+      @if (aspectos.length) {
+        <ul class="ex-ip__aspects">
+          @for (a of aspectos; track a.label) {
+            <li [title]="a.ayuda">
+              <span class="ex-ip__aspect-label">{{ a.label }}</span>
+              <span class="ex-ip__bar"><i [style.width.%]="a.valor * 20"></i></span>
+              <span class="ex-ip__aspect-value">{{ a.texto || a.valor }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  @if (recomienda || gasto) {
+    <div class="ex-ip__badges">
+      @if (recomienda) {
+        <span class="ex-ip__badge" [class.is-yes]="recomienda === 'Sí'" [class.is-maybe]="recomienda === 'Depende'"
+          [class.is-no]="recomienda === 'No'">
+          <i class="fas" [class.fa-thumbs-up]="recomienda !== 'No'" [class.fa-thumbs-down]="recomienda === 'No'" aria-hidden="true"></i>
+          {{ recomienda === 'Sí' ? 'Recomienda este destino' : recomienda === 'No' ? 'No recomienda este destino' : 'Lo recomienda según el perfil' }}
+        </span>
+      }
+      @if (gasto) {
+        <span class="ex-ip__badge"><i class="fas fa-wallet" aria-hidden="true"></i> Gasto aproximado: {{ gasto }} €/mes</span>
+      }
+    </div>
+  }
+
+  @if (consejos) {
+    <aside class="ex-ip__tips">
+      <p class="ex-ip__tips-title"><i class="fas fa-lightbulb" aria-hidden="true"></i> Consejos para futuros estudiantes</p>
+      <p class="ex-ip__tips-text">{{ consejos }}</p>
+    </aside>
+  }
+
+  @if (temas.length) {
+    <div class="ex-ip__topics">
+      @for (t of temas; track t) {
+        <a class="ex-ip__topic" routerLink="/search" [queryParams]="queryTema(t)">#{{ t }}</a>
+      }
+    </div>
+  }
+</section>

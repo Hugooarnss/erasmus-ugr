@@ -1,0 +1,105 @@
+<section class="ex-hero mt-ncs" aria-labelledby="ex-hero-title">
+  <!-- Decoración de fondo: estrellas que parpadean y una ruta de vuelo -->
+  <div class="ex-hero__bg" aria-hidden="true">
+    <span class="ex-twinkle"></span><span class="ex-twinkle"></span><span class="ex-twinkle"></span>
+    <span class="ex-twinkle"></span><span class="ex-twinkle"></span><span class="ex-twinkle"></span>
+    <span class="ex-twinkle"></span><span class="ex-twinkle"></span><span class="ex-twinkle"></span>
+    <svg class="ex-hero__route" viewBox="0 0 1200 400" preserveAspectRatio="none">
+      <path d="M560,420 C660,360 720,330 820,260 S1040,70 1240,40" fill="none" stroke="rgba(255,255,255,.22)"
+            stroke-width="2.5" stroke-dasharray="10 12" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div class="container ex-hero__inner">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <p class="ex-hero__eyebrow">
+          <span class="ex-hero__pulse" aria-hidden="true"></span>
+          Repositorio de experiencias Erasmus · Universidad de Granada
+        </p>
+
+        <h1 id="ex-hero-title" class="ex-display ex-hero__title">
+          Vive tu Erasmus en
+          <span class="ex-rotator" aria-hidden="true">
+            <span class="ex-rotator__window">
+              <span class="ex-rotator__track">
+                <span>Bolonia</span><span>Lisboa</span><span>Berlín</span><span>Praga</span><span>Lyon</span><span>Bolonia</span>
+              </span>
+            </span>
+          </span>
+          <span class="visually-hidden">cualquier ciudad de Europa</span>
+          <span class="ex-hero__title-end">antes de hacer la maleta</span>
+        </h1>
+
+        <p class="ex-hero__lead">
+          Testimonios, fotos y vídeos de estudiantes que ya vivieron su intercambio.
+          Descubre destinos, universidades y consejos reales de quienes estuvieron allí.
+        </p>
+
+        <div class="ex-hero__actions">
+          @if (autenticado$ | async) {
+            <a routerLink="/search" class="btn btn-lg btn-ex-accent">
+              <i class="fas fa-compass me-2" aria-hidden="true"></i>Explorar testimonios
+            </a>
+          } @else {
+            <a routerLink="/login" class="btn btn-lg btn-ex-accent">
+              <i class="fas fa-right-to-bracket me-2" aria-hidden="true"></i>Iniciar sesión
+            </a>
+          }
+          <a href="#ex-mapa" (click)="scrollToSection('ex-mapa', $event)" class="btn btn-lg btn-outline-light">
+            <i class="fas fa-map-location-dot me-2" aria-hidden="true"></i>Ver el mapa
+          </a>
+        </div>
+        @if ((autenticado$ | async) === false) {
+          <p class="ex-hero__note"><i class="fas fa-lock me-1" aria-hidden="true"></i>
+            Acceso reservado a estudiantes y personal del centro.</p>
+        }
+
+        <ul class="ex-hero__chips" aria-label="Qué encontrarás">
+          <li><i class="fas fa-quote-left" aria-hidden="true"></i> Testimonios</li>
+          <li><i class="fas fa-camera" aria-hidden="true"></i> Fotos</li>
+          <li><i class="fas fa-video" aria-hidden="true"></i> Vídeos</li>
+          <li><i class="fas fa-location-dot" aria-hidden="true"></i> Destinos geolocalizados</li>
+        </ul>
+      </div>
+
+      <div class="col-lg-5 d-none d-lg-block">
+        <div class="ex-hero__visual" aria-hidden="true">
+          <svg class="ex-globe" viewBox="-10 -10 260 260" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+            <defs>
+              <radialGradient id="ex-hero-sea" cx="38%" cy="32%" r="75%">
+                <stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#4aa3e8"/>
+              </radialGradient>
+              <clipPath id="ex-hero-clip"><circle cx="120" cy="120" r="70"/></clipPath>
+            </defs>
+            <g class="ex-globe__stars" fill="#ffcc1f" stroke="#0e2462" stroke-width="2" stroke-linejoin="round"><polygon points="120.00,10.00 122.47,16.60 129.51,16.91 123.99,21.30 125.88,28.09 120.00,24.20 114.12,28.09 116.01,21.30 110.49,16.91 117.53,16.60"/><polygon points="175.00,24.74 173.84,31.69 179.78,35.48 172.81,36.52 171.05,43.34 167.90,37.03 160.86,37.46 165.89,32.52 163.31,25.97 169.56,29.22"/><polygon points="215.26,65.00 210.78,70.44 214.03,76.69 207.48,74.11 202.54,79.14 202.97,72.10 196.66,68.95 203.48,67.19 204.52,60.22 208.31,66.16"/><polygon points="230.00,120.00 223.40,122.47 223.09,129.51 218.70,123.99 211.91,125.88 215.80,120.00 211.91,114.12 218.70,116.01 223.09,110.49 223.40,117.53"/><polygon points="215.26,175.00 208.31,173.84 204.52,179.78 203.48,172.81 196.66,171.05 202.97,167.90 202.54,160.86 207.48,165.89 214.03,163.31 210.78,169.56"/><polygon points="175.00,215.26 169.56,210.78 163.31,214.03 165.89,207.48 160.86,202.54 167.90,202.97 171.05,196.66 172.81,203.48 179.78,204.52 173.84,208.31"/><polygon points="120.00,230.00 117.53,223.40 110.49,223.09 116.01,218.70 114.12,211.91 120.00,215.80 125.88,211.91 123.99,218.70 129.51,223.09 122.47,223.40"/><polygon points="65.00,215.26 66.16,208.31 60.22,204.52 67.19,203.48 68.95,196.66 72.10,202.97 79.14,202.54 74.11,207.48 76.69,214.03 70.44,210.78"/><polygon points="24.74,175.00 29.22,169.56 25.97,163.31 32.52,165.89 37.46,160.86 37.03,167.90 43.34,171.05 36.52,172.81 35.48,179.78 31.69,173.84"/><polygon points="10.00,120.00 16.60,117.53 16.91,110.49 21.30,116.01 28.09,114.12 24.20,120.00 28.09,125.88 21.30,123.99 16.91,129.51 16.60,122.47"/><polygon points="24.74,65.00 31.69,66.16 35.48,60.22 36.52,67.19 43.34,68.95 37.03,72.10 37.46,79.14 32.52,74.11 25.97,76.69 29.22,70.44"/><polygon points="65.00,24.74 70.44,29.22 76.69,25.97 74.11,32.52 79.14,37.46 72.10,37.03 68.95,43.34 67.19,36.52 60.22,35.48 66.16,31.69"/></g>
+            <g class="ex-globe__planet">
+              <circle cx="120" cy="120" r="78" fill="rgba(255,255,255,.12)"/>
+              <circle cx="120" cy="120" r="70" fill="url(#ex-hero-sea)"/>
+              <g clip-path="url(#ex-hero-clip)">
+                <g class="ex-globe__land">
+                  <path d="M70.0,110.0 C69.0,113.3 69.7,121.3 72.0,124.0 C74.3,126.7 80.3,127.0 84.0,126.0 C87.7,125.0 90.3,120.0 94.0,118.0 C97.7,116.0 102.7,114.3 106.0,114.0 C109.3,113.7 111.7,113.7 114.0,116.0 C116.3,118.3 117.7,124.7 120.0,128.0 C122.3,131.3 126.0,135.7 128.0,136.0 C130.0,136.3 132.0,133.0 132.0,130.0 C132.0,127.0 127.3,120.7 128.0,118.0 C128.7,115.3 133.7,113.3 136.0,114.0 C138.3,114.7 139.7,122.0 142.0,122.0 C144.3,122.0 146.0,115.3 150.0,114.0 C154.0,112.7 161.0,115.7 166.0,114.0 C171.0,112.3 177.3,108.7 180.0,104.0 C182.7,99.3 184.3,90.3 182.0,86.0 C179.7,81.7 170.7,79.3 166.0,78.0 C161.3,76.7 157.0,80.3 154.0,78.0 C151.0,75.7 150.7,67.7 148.0,64.0 C145.3,60.3 141.3,56.3 138.0,56.0 C134.7,55.7 129.0,59.0 128.0,62.0 C127.0,65.0 133.0,71.0 132.0,74.0 C131.0,77.0 125.3,78.7 122.0,80.0 C118.7,81.3 114.3,80.3 112.0,82.0 C109.7,83.7 110.7,88.7 108.0,90.0 C105.3,91.3 99.3,89.0 96.0,90.0 C92.7,91.0 89.0,93.7 88.0,96.0 C87.0,98.3 91.7,102.7 90.0,104.0 C88.3,105.3 81.3,103.0 78.0,104.0 C74.7,105.0 71.0,106.7 70.0,110.0 Z M77.0,76.0 C78.3,72.3 82.5,65.3 85.0,65.0 C87.5,64.7 91.3,70.7 92.0,74.0 C92.7,77.3 91.5,82.8 89.0,85.0 C86.5,87.2 79.0,88.5 77.0,87.0 C75.0,85.5 75.7,79.7 77.0,76.0 Z M68.0,146.0 C72.7,142.3 86.0,140.3 96.0,140.0 C106.0,139.7 118.7,142.3 128.0,144.0 C137.3,145.7 146.7,146.7 152.0,150.0 C157.3,153.3 160.3,159.0 160.0,164.0 C159.7,169.0 154.3,174.7 150.0,180.0 C145.7,185.3 140.0,193.7 134.0,196.0 C128.0,198.3 119.0,196.7 114.0,194.0 C109.0,191.3 108.7,183.3 104.0,180.0 C99.3,176.7 92.0,177.0 86.0,174.0 C80.0,171.0 71.0,166.7 68.0,162.0 C65.0,157.3 63.3,149.7 68.0,146.0 Z " fill="#5bbf6a" stroke="#0e2462" stroke-width="3" stroke-linejoin="round"/>
+                </g>
+                <path d="M68,98 A58,58 0 0 1 102,64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+              </g>
+              <circle cx="120" cy="120" r="70" fill="none" stroke="#0e2462" stroke-width="5"/>
+            </g>
+            <g transform="rotate(-24 120 120)">
+              <path class="ex-globe__orbit" d="M16,120 A104,34 0 1,1 224,120 A104,34 0 1,1 16,120" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="7 9" stroke-linecap="round"/>
+              <path d="M14,0 C14,-3 10,-3 6,-3 L-2,-3 L-10,-14 L-15,-14 L-10,-3 L-16,-3 L-20,-8 L-23,-8 L-21,0 L-23,8 L-20,8 L-16,3 L-10,3 L-15,14 L-10,14 L-2,3 L6,3 C10,3 14,3 14,0 Z" fill="#ffffff" stroke="#0e2462" stroke-width="2.6" stroke-linejoin="round">
+                <animateMotion dur="10s" repeatCount="indefinite" rotate="auto" path="M16,120 A104,34 0 1,1 224,120 A104,34 0 1,1 16,120"/>
+              </path>
+            </g>
+          </svg>
+          <div class="ex-postcard ex-postcard--1"><span class="ex-postcard__stamp"></span>¡Ciao, Bologna!</div>
+          <div class="ex-postcard ex-postcard--2"><span class="ex-postcard__stamp"></span>Olá, Lisboa!</div>
+          <div class="ex-postcard ex-postcard--3"><span class="ex-postcard__stamp"></span>Hallo, Berlin!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <svg class="ex-hero__wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,40 C240,90 480,0 720,30 C960,60 1200,10 1440,40 L1440,90 L0,90 Z" fill="#ffffff"/>
+  </svg>
+</section>

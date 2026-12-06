@@ -1,0 +1,364 @@
+:host {
+  display: block;
+}
+
+.ex-section {
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+
+.ex-band {
+  background:
+    radial-gradient(circle at 10% 0%, rgba(74, 163, 232, .12), transparent 40%),
+    radial-gradient(circle at 90% 100%, rgba(214, 31, 107, .08), transparent 40%),
+    #f7f9fe;
+
+  &--paper {
+    background:
+      radial-gradient(circle at 85% 10%, rgba(255, 204, 31, .18), transparent 35%),
+      #ffffff;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Buscador flotante sobre la ola del hero                             */
+/* ------------------------------------------------------------------ */
+.ex-search-card {
+  position: relative;
+  z-index: 3;
+  margin-top: -4.5rem;
+  padding: 1.25rem 1.5rem 1rem;
+  border-radius: calc(var(--ex-radius) + .25rem);
+  background: #fff;
+  box-shadow: var(--ex-shadow-hover);
+  border: 1px solid var(--ex-line);
+
+  @include media-breakpoint-down(md) {
+    margin-top: -3rem;
+    padding: 1rem;
+  }
+
+  // El formulario de DSpace dentro de la tarjeta
+  ::ng-deep {
+    form {
+      margin-bottom: 0 !important;
+    }
+
+    .form-control, .btn {
+      min-height: 3rem;
+    }
+
+    .form-control {
+      border-color: var(--ex-line);
+      font-size: 1.05rem;
+    }
+  }
+}
+
+.ex-search-card__label {
+  margin: 0 0 .6rem;
+  font-weight: 800;
+  color: var(--ex-navy);
+
+  i {
+    color: var(--ex-magenta);
+    margin-right: .25rem;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Accesos rápidos                                                     */
+/* ------------------------------------------------------------------ */
+.ex-quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+
+  @include media-breakpoint-down(lg) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @include media-breakpoint-down(sm) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ex-quick__card {
+  --c: var(--ex-blue);
+  --c-soft: var(--ex-sky-100);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  padding: 1.5rem 1.25rem 1.25rem;
+  border-radius: var(--ex-radius);
+  background: #fff;
+  border: 1px solid var(--ex-line);
+  color: var(--ex-ink);
+  text-decoration: none;
+  overflow: hidden;
+  box-shadow: 0 2px 0 rgba(14, 36, 98, .04);
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  animation: ex-rise .7s ease backwards;
+
+  &:nth-child(2) { animation-delay: .08s; }
+  &:nth-child(3) { animation-delay: .16s; }
+  &:nth-child(4) { animation-delay: .24s; }
+
+  // Borde superior de color
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 4px;
+    background: var(--c);
+    transform: scaleX(.25);
+    transform-origin: left;
+    transition: transform .3s ease;
+  }
+
+  &:hover, &:focus-visible {
+    transform: translateY(-6px);
+    box-shadow: var(--ex-shadow-hover);
+    border-color: transparent;
+    text-decoration: none;
+    color: var(--ex-ink);
+
+    &::before {
+      transform: scaleX(1);
+    }
+
+    .ex-quick__icon {
+      transform: rotate(-8deg) scale(1.08);
+    }
+
+    .ex-quick__go {
+      transform: translateX(4px);
+      background: var(--c);
+      color: #fff;
+    }
+  }
+
+  &--coral {
+    --c: var(--ex-magenta);
+    --c-soft: #fde7ee;
+  }
+
+  &--yellow {
+    --c: #e0a800;
+    --c-soft: #fff5d1;
+  }
+
+  &--green {
+    --c: #2e9d5b;
+    --c-soft: #e3f6e9;
+  }
+}
+
+.ex-quick__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: .5rem;
+  border-radius: .9rem;
+  background: var(--c-soft);
+  color: var(--c);
+  font-size: 1.3rem;
+  transition: transform .25s ease;
+}
+
+.ex-quick__title {
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--ex-navy);
+}
+
+.ex-quick__text {
+  color: var(--ex-muted);
+  font-size: .95rem;
+  padding-right: 2rem;
+}
+
+.ex-quick__go {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--c-soft);
+  color: var(--c);
+  font-size: .85rem;
+  transition: transform .25s ease, background-color .25s ease, color .25s ease;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Componentes nativos (últimos envíos, comunidades)                   */
+/* ------------------------------------------------------------------ */
+.ex-native {
+  display: grid;
+  gap: 3.5rem;
+}
+
+.ex-native__block {
+  ::ng-deep h2 {
+    font-family: var(--ex-font-display);
+    font-weight: 400;
+    color: var(--ex-navy);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Tutorial en pasos                                                   */
+/* ------------------------------------------------------------------ */
+.ex-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 2.5rem;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+  position: relative;
+
+  @include media-breakpoint-down(lg) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @include media-breakpoint-down(sm) {
+    grid-template-columns: 1fr;
+  }
+
+  // Línea discontinua que une los pasos (como la estela de un avión)
+  @include media-breakpoint-up(lg) {
+    &::before {
+      content: '';
+      position: absolute;
+      top: 2rem;
+      left: 12%;
+      right: 12%;
+      border-top: 3px dashed rgba(31, 63, 166, .25);
+    }
+  }
+}
+
+.ex-step {
+  position: relative;
+  padding: 1.25rem;
+  text-align: center;
+
+  h3 {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--ex-navy);
+    margin: .9rem 0 .4rem;
+  }
+
+  p {
+    color: var(--ex-muted);
+    font-size: .95rem;
+    margin-bottom: .6rem;
+  }
+}
+
+.ex-step__num {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  background: var(--ex-blue);
+  color: #fff;
+  font-family: var(--ex-font-display);
+  font-size: 1.3rem;
+  box-shadow: 0 0 0 6px #fff, 0 0 0 8px var(--ex-yellow);
+  transition: transform .25s ease;
+
+  .ex-step:hover & {
+    transform: scale(1.1) rotate(-6deg);
+  }
+}
+
+.ex-step:nth-child(2) .ex-step__num { background: var(--ex-sky); }
+.ex-step:nth-child(3) .ex-step__num { background: var(--ex-coral); }
+.ex-step:nth-child(4) .ex-step__num { background: var(--ex-magenta); }
+
+.ex-step__link {
+  font-weight: 700;
+
+  i {
+    transition: transform .2s ease;
+  }
+
+  &:hover i {
+    transform: translateX(3px);
+  }
+}
+
+/* Llamada a la acción final */
+.ex-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 2rem 2.25rem;
+  border-radius: calc(var(--ex-radius) + .5rem);
+  background: var(--ex-gradient-hero);
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+
+  // Estrellas UE decorativas
+  &::after {
+    content: '\2605  \2605  \2605';
+    position: absolute;
+    right: -1rem;
+    top: -1.2rem;
+    font-size: 4rem;
+    color: rgba(255, 204, 31, .18);
+    letter-spacing: .4rem;
+    transform: rotate(12deg);
+    pointer-events: none;
+  }
+}
+
+.ex-cta__title {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  margin: 0 0 .25rem;
+}
+
+.ex-cta__text {
+  margin: 0;
+  color: rgba(255, 255, 255, .85);
+}
+
+.ex-cta__btn {
+  position: relative;
+  z-index: 1;
+  background: var(--ex-yellow);
+  border-color: var(--ex-yellow);
+  color: var(--ex-navy);
+  box-shadow: 0 12px 24px -10px rgba(255, 199, 44, .9);
+
+  &:hover, &:focus {
+    background: #ffd84d;
+    border-color: #ffd84d;
+    color: var(--ex-navy);
+  }
+}
+
+@keyframes ex-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}

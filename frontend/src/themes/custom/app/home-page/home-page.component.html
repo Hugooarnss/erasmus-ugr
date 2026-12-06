@@ -1,0 +1,120 @@
+<ds-home-coar></ds-home-coar>
+
+<!-- 1. Cabecera principal con el globo animado -->
+<ds-home-news></ds-home-news>
+
+<div class="ex-home">
+
+  <!-- 2. Buscador flotante -->
+  <div class="container">
+    <div class="ex-search-card">
+      <p class="ex-search-card__label">
+        <i class="fas fa-magnifying-glass" aria-hidden="true"></i> ¿Qué destino te interesa?
+      </p>
+      <ds-search-form
+        [inPlaceSearch]="false"
+        [showScopeSelector]="false"
+        searchPlaceholder="Busca una ciudad, universidad, país o palabra clave…">
+      </ds-search-form>
+    </div>
+  </div>
+
+  <!-- 3. Accesos rápidos -->
+  <section class="container ex-section" aria-labelledby="ex-quick-title">
+    <h2 id="ex-quick-title" class="visually-hidden">Accesos rápidos</h2>
+    <div class="ex-quick">
+      <a class="ex-quick__card" routerLink="/search">
+        <span class="ex-quick__icon"><i class="fas fa-comments" aria-hidden="true"></i></span>
+        <span class="ex-quick__title">Testimonios</span>
+        <span class="ex-quick__text">Lee cómo fue el intercambio de otros estudiantes.</span>
+        <span class="ex-quick__go" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
+      </a>
+      <a class="ex-quick__card ex-quick__card--coral" routerLink="/search" [queryParams]="{ 'f.has_content_in_original_bundle': 'true,equals' }">
+        <span class="ex-quick__icon"><i class="fas fa-photo-film" aria-hidden="true"></i></span>
+        <span class="ex-quick__title">Fotos y vídeos</span>
+        <span class="ex-quick__text">Galerías y vídeos que se ven sin salir de la web.</span>
+        <span class="ex-quick__go" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
+      </a>
+      <a class="ex-quick__card ex-quick__card--yellow" routerLink="/community-list">
+        <span class="ex-quick__icon"><i class="fas fa-building-columns" aria-hidden="true"></i></span>
+        <span class="ex-quick__title">Países y universidades</span>
+        <span class="ex-quick__text">Navega por destinos organizados por país.</span>
+        <span class="ex-quick__go" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
+      </a>
+      <a class="ex-quick__card ex-quick__card--green" routerLink="/browse/map">
+        <span class="ex-quick__icon"><i class="fas fa-map-location-dot" aria-hidden="true"></i></span>
+        <span class="ex-quick__title">Mapa de destinos</span>
+        <span class="ex-quick__text">Todos los destinos geolocalizados en un solo mapa.</span>
+        <span class="ex-quick__go" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
+      </a>
+    </div>
+  </section>
+
+  <!-- 4. Mapa de destinos con cifras -->
+  <div class="ex-band">
+    <div class="container ex-section">
+      <ds-erasmus-explorer></ds-erasmus-explorer>
+    </div>
+  </div>
+
+  <!-- 5. Destinos destacados y últimos testimonios -->
+  <div class="container ex-section ex-native">
+    <ds-erasmus-destinos></ds-erasmus-destinos>
+    <ds-erasmus-recientes></ds-erasmus-recientes>
+  </div>
+
+  <!-- 6. Tutorial: cómo compartir tu experiencia -->
+  <section class="ex-band ex-band--paper" aria-labelledby="ex-howto-title">
+    <div class="container ex-section">
+      <header class="ex-section-head">
+        <span class="ex-kicker"><i class="fas fa-suitcase-rolling" aria-hidden="true"></i> ¿Ya has vuelto?</span>
+        <h2 id="ex-howto-title" class="ex-display">Comparte tu experiencia en 4 pasos</h2>
+        <p>Tu testimonio ayudará a quien está a punto de elegir destino.</p>
+      </header>
+
+      <ol class="ex-steps">
+        <li class="ex-step">
+          <span class="ex-step__num">1</span>
+          <h3>Inicia sesión</h3>
+          <p>Entra con la cuenta que te facilita la coordinación Erasmus del centro.</p>
+          <a routerLink="/login" class="ex-step__link">Iniciar sesión <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+        </li>
+        <li class="ex-step">
+          <span class="ex-step__num">2</span>
+          <h3>Cuenta tu Erasmus</h3>
+          <p>Elige la colección del país de tu destino e indica ciudad, universidad, curso, tus valoraciones y tu testimonio.</p>
+          <a routerLink="/submit" class="ex-step__link">Empezar envío <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+        </li>
+        <li class="ex-step">
+          <span class="ex-step__num">3</span>
+          <h3>Añade fotos y vídeos</h3>
+          <p>Sube imágenes (JPG, PNG) y vídeos (MP4). Se podrán ver directamente en la ficha del testimonio.</p>
+        </li>
+        <li class="ex-step">
+          <span class="ex-step__num">4</span>
+          <h3>Revisión y publicación</h3>
+          <p>La coordinación revisa el envío, comprueba la ubicación en el mapa y lo publica para la comunidad del centro.</p>
+        </li>
+      </ol>
+
+      <div class="ex-cta">
+        <div>
+          <p class="ex-cta__title ex-display">¿Volviste de tu Erasmus?</p>
+          <p class="ex-cta__text">Lo que aprendiste puede ser la mejor guía para otra persona.</p>
+        </div>
+        <a routerLink="/submit" class="btn btn-lg btn-warning ex-cta__btn">
+          <i class="fas fa-paper-plane me-2" aria-hidden="true"></i>Comparte tu experiencia
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Preguntas frecuentes -->
+  <div class="ex-band">
+    <div class="container ex-section">
+      <ds-erasmus-faq></ds-erasmus-faq>
+    </div>
+  </div>
+</div>
+
+<ds-suggestions-popup></ds-suggestions-popup>

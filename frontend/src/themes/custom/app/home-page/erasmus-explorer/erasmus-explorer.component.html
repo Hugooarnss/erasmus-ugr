@@ -1,0 +1,79 @@
+<section class="ex-explorer" id="ex-mapa" aria-labelledby="ex-mapa-title">
+  <header class="ex-section-head">
+    <span class="ex-kicker"><i class="fas fa-earth-europe" aria-hidden="true"></i> Mapa de destinos</span>
+    <h2 id="ex-mapa-title" class="ex-display">¿A dónde se fueron?</h2>
+    <p>Cada marcador es un destino. Púlsalo para ver sus fotos, la valoración media y los testimonios.</p>
+  </header>
+
+  <!-- Cifras del repositorio (calculadas con los datos reales) -->
+  <ul class="ex-stats" aria-label="Cifras del repositorio">
+    <li class="ex-stat">
+      <span class="ex-stat__icon" aria-hidden="true"><i class="fas fa-quote-left"></i></span>
+      <span class="ex-stat__num">{{ estado === 'ok' ? (shown.testimonios | number) : '–' }}</span>
+      <span class="ex-stat__label">testimonios</span>
+    </li>
+    <li class="ex-stat">
+      <span class="ex-stat__icon ex-stat__icon--coral" aria-hidden="true"><i class="fas fa-location-dot"></i></span>
+      <span class="ex-stat__num">{{ estado === 'ok' ? (shown.destinos | number) : '–' }}</span>
+      <span class="ex-stat__label">destinos</span>
+    </li>
+    <li class="ex-stat">
+      <span class="ex-stat__icon ex-stat__icon--green" aria-hidden="true"><i class="fas fa-flag"></i></span>
+      <span class="ex-stat__num">{{ estado === 'ok' ? (shown.paises | number) : '–' }}</span>
+      <span class="ex-stat__label">países</span>
+    </li>
+    <li class="ex-stat">
+      <span class="ex-stat__icon ex-stat__icon--yellow" aria-hidden="true"><i class="fas fa-star"></i></span>
+      <span class="ex-stat__num">{{ estado === 'ok' ? fmtNota(data.totales.media) : '–' }}</span>
+      <span class="ex-stat__label">nota media</span>
+    </li>
+  </ul>
+
+  <div class="ex-map-card">
+    <div #mapEl class="ex-map" role="region" aria-label="Mapa interactivo de destinos Erasmus"></div>
+
+    @if (estado === 'cargando') {
+      <div class="ex-map-overlay" role="status">
+        <span class="ex-loader" aria-hidden="true"><i class="fas fa-plane"></i></span>
+        Cargando destinos…
+      </div>
+    }
+    @if (estado === 'anonimo') {
+      <div class="ex-map-overlay ex-map-overlay--lock" role="status">
+        <span class="ex-lock" aria-hidden="true"><i class="fas fa-lock"></i></span>
+        <strong>Contenido reservado a estudiantes y personal del centro</strong>
+        <span>Inicia sesión con la cuenta que te ha facilitado el centro para ver los destinos, las fotos y los testimonios.</span>
+        <a routerLink="/login" class="btn btn-primary mt-2"><i class="fas fa-right-to-bracket me-2" aria-hidden="true"></i>Iniciar sesión</a>
+      </div>
+    }
+    @if (estado === 'error') {
+      <div class="ex-map-overlay ex-map-overlay--note" role="status">
+        <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+        No se han podido cargar los destinos. Comprueba que el backend está en marcha.
+      </div>
+    }
+    @if (estado === 'ok' && conMapa === 0) {
+      <div class="ex-map-overlay ex-map-overlay--note" role="status">
+        <strong>Todavía no hay destinos en el mapa.</strong>
+        <span>Las experiencias necesitan el campo <code>dcterms.spatial</code> con el formato
+          <code>POINT(longitud latitud)</code>. El ETL lo rellena solo.</span>
+      </div>
+    }
+
+    <a routerLink="/browse/map" class="btn btn-light btn-sm ex-map-more">
+      <i class="fas fa-expand me-1" aria-hidden="true"></i> Mapa completo
+    </a>
+    <span class="ex-map-hint" aria-hidden="true"><i class="fas fa-computer-mouse me-1"></i> Haz clic en el mapa para usar el zoom con la rueda</span>
+  </div>
+
+  @if (estado === 'ok' && data.paises.length > 0) {
+    <nav class="ex-countries" aria-label="Explorar por país">
+      <span class="ex-countries__label">Explora por país</span>
+      @for (p of data.paises.slice(0, 10); track p.name) {
+        <a class="ex-country-chip" routerLink="/search" [queryParams]="{ query: p.name }">
+          {{ p.name }} <span class="ex-country-chip__count">{{ p.count }}</span>
+        </a>
+      }
+    </nav>
+  }
+</section>

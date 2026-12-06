@@ -1,0 +1,4 @@
+email,nombre,apellidos,contrasena,rol
+estudiante.demo@erasmus-ugr.es,Estudiante,Demo,ErasmusDemo2026,estudiante
+personal.demo@erasmus-ugr.es,Personal,Centro Demo,ErasmusDemo2026,estudiante
+coordinacion.demo@erasmus-ugr.es,Coordinación,Erasmus Demo,ErasmusDemo2026,revisor

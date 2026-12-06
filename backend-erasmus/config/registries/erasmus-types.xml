@@ -1,0 +1,104 @@
+<?xml version="1.0"?>
+<!--
+  - erasmus-types.xml
+  -
+  - Campos propios del Repositorio de Experiencias Erasmus (UGR).
+  - Siempre que existe un elemento estándar se usa Dublin Core / DCTERMS
+  - (título, autor, destino, curso, coordenadas, tipo, área ISCED, temas...).
+  - Este esquema solo recoge los datos que no tienen equivalente estándar.
+  -
+  - Carga (se puede repetir sin problema):
+  -   [dspace]/bin/dspace registry-loader -metadata [dspace]/config/registries/erasmus-types.xml
+  -->
+<dspace-dc-types>
+
+  <dspace-header>
+    <title>Repositorio de Experiencias Erasmus - campos propios</title>
+    <contributor.author>Gestión de Recursos Digitales - UGR</contributor.author>
+  </dspace-header>
+
+  <dc-schema>
+    <name>erasmus</name>
+    <namespace>http://grd.ugr.es/erasmus/</namespace>
+  </dc-schema>
+
+  <!-- Destino y estancia -->
+  <dc-type>
+    <schema>erasmus</schema>
+    <element>universidad</element>
+    <scope_note>Nombre de la universidad o institución de destino.</scope_note>
+  </dc-type>
+
+  <dc-type>
+    <schema>erasmus</schema>
+    <element>codigo</element>
+    <scope_note>Código Erasmus de la institución de destino (Erasmus Institution Code), p. ej. I BOLOGNA01.</scope_note>
+  </dc-type>
+
+  <dc-type>
+    <schema>erasmus</schema>
+    <element>titulacion</element>
+    <scope_note>Titulación que cursaba el estudiante en la universidad de origen.</scope_note>
+  </dc-type>
+
+  <dc-type>
+    <schema>erasmus</schema>
+    <element>duracion</element>
+    <scope_note>Duración de la estancia (cuatrimestre, curso completo o prácticas).</scope_note>
+  </dc-type>
+
+  <dc-type>
+    <schema>erasmus</schema>
+    <element>idioma</element>
+    <scope_note>Idioma en el que se impartían las clases en el destino (no confundir con dc.language.iso, que es el idioma del testimonio).</scope_note>
+  </dc-type>
+
+  <!-- Valoraciones de 1 a 5. Formato del valor: "N · Etiqueta" (p. ej. "4 · Muy buena"),
+       para que se puedan ordenar y para que los filtros se entiendan solos. -->
+  <dc-type>
+    <schema>erasmus</schema>
+    <element>valoracion</element>
+    <scope_note>Valoración global del destino (1 = Mala, 5 = Excelente).</scope_note>
+  </dc-type>
+
+  <dc-type>
+    <schema>erasmus</schema>
+    <element>valoracion</element>
+    <qualifier>calidadvida</qualifier>
+    <scope_note>Calidad de vida en la ciudad de destino (1 = Mala, 5 = Excelente).</scope_note>
+  </dc-type>
+
+  <dc-type>
+    <schema>erasmus</schema>
+    <element>valoracion</element>
+    <qualifier>ambiente</qualifier>
+    <scope_note>Ambiente estudiantil e integración (1 = Malo, 5 = Excelente).</scope_note>
+  </dc-type>
+
+  <dc-type>
+    <schema>erasmus</schema>
+    <element>valoracion</element>
+    <qualifier>coste</qualifier>
+    <scope_note>Coste de vida percibido (1 = Muy barato, 5 = Muy caro).</scope_note>
+  </dc-type>
+
+  <dc-type>
+    <schema>erasmus</schema>
+    <element>valoracion</element>
+    <qualifier>dificultad</qualifier>
+    <scope_note>Exigencia académica de la universidad de destino (1 = Muy baja, 5 = Muy alta).</scope_note>
+  </dc-type>
+
+  <dc-type>
+    <schema>erasmus</schema>
+    <element>recomendaria</element>
+    <scope_note>Si el estudiante recomendaría el destino a otros estudiantes.</scope_note>
+  </dc-type>
+
+  <dc-type>
+    <schema>erasmus</schema>
+    <element>costemensual</element>
+    <scope_note>Gasto mensual aproximado en euros (alojamiento incluido).</scope_note>
+  </dc-type>
+
+</dspace-dc-types>

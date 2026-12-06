@@ -1,0 +1,54 @@
+// ============================================================================
+//  Tema "Erasmus · Experiencias UGR" — variables Sass
+//  Paleta inspirada en la bandera europea (azul + estrellas amarillas) y en el
+//  rotulado coral/magenta del logo.
+//
+//  Ojo: aquí no se usa !default, para que estos valores ganen a los de DSpace.
+// ============================================================================
+
+/*** TIPOGRAFÍAS (se cargan con @font-face en _global-styles.scss) ***/
+$font-family-sans-serif: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+$headings-font-weight: 800;
+
+/*** COLORES SEMÁNTICOS ***/
+$primary:   #1f3fa6;  // Azul Erasmus
+$secondary: #5b6478;  // Gris pizarra
+$success:   #2e9d5b;  // Verde (tierra del globo)
+$info:      #1f7fd1;  // Azul cielo (océano del globo)
+$warning:   #ffc72c;  // Amarillo estrella UE
+$danger:    #d93a2f;  // Coral
+$light:     #f4f7fd;
+$dark:      #0e2462;  // Azul noche
+
+// Color extra: genera .btn-accent, .bg-accent, .text-accent...
+$theme-custom-semantic-colors: (
+  'accent': #c2185b,  // Magenta del rotulado
+);
+
+/*** OTRAS VARIABLES DE BOOTSTRAP ***/
+$min-contrast-ratio: 3;
+$body-color: #1d2742;
+
+$link-color: #1f5fbf;
+$link-hover-color: #12307a;
+
+$table-accent-bg: #f4f7fd;
+$table-hover-bg: #e3ebfb;
+
+$navbar-dark-color: #fff;
+
+/*** VARIABLES PROPIAS DE DSPACE ***/
+$ds-header-bg: #ffffff;
+$ds-header-icon-color: #1f3fa6;
+$ds-header-icon-color-hover: #12307a;
+
+$ds-navbar-link-color: #1d2742;
+$ds-navbar-link-color-hover: #1f3fa6;
+
+// Franja inferior de la cabecera (se sustituye por un degradado en header-navbar-wrapper)
+$ds-header-navbar-border-bottom-color: #ffcc1f;
+
+$ds-home-news-link-color: #ffcc1f;
+
+$ds-breadcrumb-link-color: #1f3fa6;
+$ds-breadcrumb-link-active-color: #0e2462;

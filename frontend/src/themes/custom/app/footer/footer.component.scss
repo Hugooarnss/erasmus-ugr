@@ -1,0 +1,118 @@
+:host {
+  display: block;
+}
+
+.ex-footer {
+  position: relative;
+  z-index: var(--ds-footer-z-index);
+  background: var(--ex-navy);
+  color: rgba(255, 255, 255, .8);
+  text-align: left;
+
+  a {
+    color: #fff;
+  }
+}
+
+// Franja de colores Erasmus
+.ex-footer__stripe {
+  height: 6px;
+  background: var(--ex-gradient-stripe);
+  background-size: 200% 100%;
+  animation: ex-footer-stripe 12s linear infinite;
+}
+
+.ex-footer__top {
+  padding-top: 3rem;
+  padding-bottom: 2rem;
+}
+
+.ex-footer__logo {
+  height: 64px;
+  width: auto;
+  margin-bottom: 1rem;
+}
+
+.ex-footer__about {
+  max-width: 26rem;
+  margin: 0;
+}
+
+.ex-footer__title {
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ex-yellow);
+  margin-bottom: 1rem;
+}
+
+.ex-footer__links {
+  li + li {
+    margin-top: .5rem;
+  }
+
+  a {
+    color: rgba(255, 255, 255, .85);
+    text-decoration: none;
+    background-image: linear-gradient(var(--ex-yellow), var(--ex-yellow));
+    background-size: 0 2px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    transition: background-size .25s ease, color .25s ease;
+
+    &:hover, &:focus {
+      color: #fff;
+      background-size: 100% 2px;
+    }
+  }
+}
+
+.ex-footer__bottom {
+  padding: 1rem 0;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  font-size: .875rem;
+
+  ul li {
+    display: inline-flex;
+    align-items: center;
+
+    a, .btn-link, .btn {
+      padding: 0 .5rem;
+      color: rgba(255, 255, 255, .75);
+      font-size: .875rem;
+      font-weight: 500;
+      box-shadow: none;
+
+      &:hover, &:focus {
+        color: #fff;
+        text-decoration: underline;
+        transform: none;
+      }
+
+      &:focus-visible {
+        box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .5);
+      }
+    }
+
+    &:not(:last-child)::after {
+      content: '';
+      height: .9em;
+      border-right: 1px solid rgba(255, 255, 255, .3);
+    }
+  }
+
+  .coar-notify-support-route {
+    color: rgba(255, 255, 255, .75);
+    font-size: .8rem;
+  }
+
+  .n-coar {
+    height: var(--ds-footer-n-coar-height);
+  }
+}
+
+@keyframes ex-footer-stripe {
+  from { background-position: 0% 0; }
+  to { background-position: 200% 0; }
+}

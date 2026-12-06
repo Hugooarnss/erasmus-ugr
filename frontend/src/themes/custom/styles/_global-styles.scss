@@ -1,0 +1,450 @@
+// Estilos globales del tema "Erasmus · Experiencias UGR"
+
+// Estilos globales base de DSpace
+@import '../../../styles/_global-styles.scss';
+
+/* ------------------------------------------------------------------ */
+/*  Tipografías (incluidas en el tema, licencia SIL OFL)              */
+/* ------------------------------------------------------------------ */
+@font-face {
+  font-family: 'DM Sans';
+  src: url('^assets/custom/fonts/DMSans-latin.woff') format('woff');
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Sans';
+  src: url('^assets/custom/fonts/DMSans-Italic-latin.woff') format('woff');
+  font-weight: 100 1000;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Archivo Black';
+  src: url('^assets/custom/fonts/ArchivoBlack-latin.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Base                                                               */
+/* ------------------------------------------------------------------ */
+::selection {
+  background: var(--ex-yellow);
+  color: var(--ex-navy);
+}
+
+h1, .h1 {
+  letter-spacing: -0.01em;
+  color: var(--ex-navy);
+}
+
+// Títulos de página (comunidades, colecciones, ítems, búsquedas)
+ds-community-page h1, ds-collection-page h1, ds-item-page h1,
+.item-page-title-field, h1.page-title {
+  font-family: var(--ex-font-display);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.ex-display {
+  font-family: var(--ex-font-display);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.05;
+}
+
+/* Cabeceras de sección de la portada */
+.ex-section-head {
+  text-align: center;
+  max-width: 42rem;
+  margin: 0 auto 2rem;
+
+  h2 {
+    font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+    color: var(--ex-navy);
+    margin-bottom: .5rem;
+  }
+
+  p {
+    color: var(--ex-muted);
+    font-size: 1.05rem;
+    margin: 0;
+  }
+}
+
+.ex-kicker {
+  display: inline-block;
+  margin-bottom: .5rem;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ex-magenta);
+}
+
+/* Botones con un poco más de personalidad */
+.btn {
+  font-weight: 600;
+  transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
+
+  &:not(.btn-link):not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+}
+
+.btn-primary:not(:disabled):hover {
+  box-shadow: 0 8px 18px -8px rgba(31, 63, 166, .7);
+}
+
+.btn-ex-accent {
+  color: #fff;
+  border: 0;
+  background-image: var(--ex-gradient-accent);
+  box-shadow: 0 10px 22px -10px rgba(214, 31, 107, .8);
+
+  &:hover, &:focus {
+    color: #fff;
+    box-shadow: 0 14px 28px -10px rgba(214, 31, 107, .9);
+  }
+}
+
+/* Botón «Más… / Contraer» de los textos recortados (resultados de búsqueda) */
+.expandButton, .collapseButton {
+  margin-top: .6rem;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:focus:not(:focus-visible) {
+    box-shadow: none;
+  }
+}
+
+/* Migas de pan */
+.breadcrumb {
+  font-weight: 500;
+}
+
+/* Tarjetas y listados */
+.card {
+  border-color: var(--ex-line);
+  border-radius: var(--ex-radius-sm);
+}
+
+ds-listable-object-component-loader .card,
+ds-item-search-result-grid-element .card {
+  transition: transform .2s ease, box-shadow .2s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--ex-shadow);
+  }
+}
+
+// Resultados de búsqueda / listados: separadores más suaves
+ds-search-results .list-unstyled > li,
+ds-object-list .list-unstyled > li {
+  border-color: var(--ex-line) !important;
+}
+
+/* Barra lateral de filtros */
+.facet-filter, .setting-option, .advanced-search {
+  background-color: var(--ex-paper);
+  border-radius: var(--ex-radius-sm);
+  border: 1px solid var(--ex-line);
+
+  &.p-3 {
+    padding-top: .5rem !important;
+    padding-bottom: .5rem !important;
+  }
+
+  h4, .h4 {
+    font-size: 1.05rem;
+  }
+}
+
+/* Página de ítem: miniatura con marco tipo polaroid */
+ds-item-page ds-thumbnail .thumbnail,
+ds-item-page ds-media-viewer {
+  display: block;
+}
+
+ds-item-page ds-thumbnail img {
+  background: #fff;
+  padding: .5rem .5rem 1.5rem;
+  border-radius: .35rem;
+  box-shadow: var(--ex-shadow);
+  transform: rotate(-1.5deg);
+  transition: transform .25s ease;
+
+  &:hover {
+    transform: rotate(0deg) scale(1.02);
+  }
+}
+
+// Etiquetas de los campos del ítem
+ds-item-page ds-metadata-field-wrapper h2,
+ds-item-page ds-metadata-field-wrapper h3,
+ds-item-page ds-metadata-field-wrapper h5 {
+  font-size: .8rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--ex-blue);
+}
+
+// Mapas nativos de DSpace (ficha del ítem, navegación por mapa, vista mapa)
+.map-frame, .browse-map-frame {
+  border: 0 !important;
+  border-radius: var(--ex-radius);
+  overflow: hidden;
+  box-shadow: var(--ex-shadow);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Marcadores y ventanas del mapa de destinos (Leaflet)               */
+/*  Van aquí porque Leaflet los crea fuera del árbol de Angular.       */
+/* ------------------------------------------------------------------ */
+.leaflet-marker-icon.ex-pin-wrap {
+  background: none;
+  border: 0;
+}
+
+.ex-pin {
+  position: relative;
+  width: 34px;
+  height: 34px;
+
+  .ex-pin__body {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 28px;
+    height: 28px;
+    margin-left: -14px;
+    border-radius: 50% 50% 50% 0;
+    background: var(--ex-gradient-accent);
+    border: 3px solid #fff;
+    box-shadow: 0 6px 14px -4px rgba(14, 36, 98, .6);
+    transform: rotate(-45deg);
+    transition: transform .2s ease;
+  }
+
+  .ex-pin__star {
+    position: absolute;
+    left: 50%;
+    top: 5px;
+    width: 14px;
+    margin-left: -7px;
+    color: var(--ex-yellow);
+    font-size: 12px;
+    line-height: 14px;
+    text-align: center;
+  }
+
+  .ex-pin__pulse {
+    position: absolute;
+    left: 50%;
+    bottom: -2px;
+    width: 16px;
+    height: 8px;
+    margin-left: -8px;
+    border-radius: 50%;
+    background: rgba(214, 31, 107, .35);
+    animation: ex-pin-pulse 2.2s ease-out infinite;
+  }
+
+  &:hover .ex-pin__body {
+    transform: rotate(-45deg) scale(1.15);
+  }
+}
+
+@keyframes ex-pin-pulse {
+  0% { transform: scale(.6); opacity: 1; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+.ex-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ex-blue);
+  color: #fff;
+  font-weight: 800;
+  border: 4px solid rgba(255, 204, 31, .9);
+  box-shadow: 0 6px 16px -4px rgba(14, 36, 98, .6);
+}
+
+.ex-pin__count {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--ex-yellow);
+  color: var(--ex-navy);
+  border: 2px solid #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* Estrellas de valoración: --v entre 0 y 5 (admite decimales) */
+.ex-stars {
+  --v: 0;
+  --size: 16px;
+  display: inline-block;
+  flex-shrink: 0;
+  width: calc(var(--size) * 5);
+  height: var(--size);
+  vertical-align: -2px;
+  background: linear-gradient(90deg, #f5b301 calc(var(--v) / 5 * 100%), #d8deea 0);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z'/%3E%3C/svg%3E") 0 0 / var(--size) var(--size) repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z'/%3E%3C/svg%3E") 0 0 / var(--size) var(--size) repeat-x;
+}
+
+/* Tarjeta de destino en el mapa */
+.leaflet-popup.ex-popup {
+  .leaflet-popup-content-wrapper {
+    border-radius: var(--ex-radius);
+    padding: 0;
+    overflow: hidden;
+    box-shadow: var(--ex-shadow-hover);
+  }
+
+  .leaflet-popup-content {
+    margin: 0;
+    width: 280px !important;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .leaflet-popup-close-button {
+    z-index: 2;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+  }
+}
+
+.ex-pop__photos {
+  display: flex;
+  gap: 2px;
+  height: 130px;
+  background: var(--ex-gradient-hero);
+  position: relative;
+
+  &.is-empty::after {
+    content: '\2708';
+    position: absolute;
+    right: 1rem;
+    bottom: .6rem;
+    color: rgba(255, 255, 255, .85);
+    font-size: 1.6rem;
+  }
+}
+
+.ex-pop__ph {
+  flex: 1;
+  background: rgba(255, 255, 255, .12);
+  background-size: cover;
+  background-position: center;
+  animation: ex-shimmer 1.2s ease-in-out infinite alternate;
+
+  &.has-image {
+    animation: none;
+  }
+
+  &:first-child:not(:only-child) {
+    flex: 1.6;
+  }
+}
+
+@keyframes ex-shimmer {
+  from { opacity: .45; }
+  to { opacity: 1; }
+}
+
+.ex-pop__body {
+  padding: .8rem 1rem 1rem;
+}
+
+.ex-pop__place {
+  margin: 0 0 .1rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ex-navy);
+}
+
+.ex-pop__unis {
+  margin: 0 0 .5rem;
+  font-size: .8rem;
+  color: var(--ex-muted);
+}
+
+.ex-pop__score {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  margin-bottom: .6rem;
+
+  strong {
+    font-size: 1.1rem;
+    color: var(--ex-navy);
+  }
+
+  span:last-child {
+    font-size: .8rem;
+    color: var(--ex-muted);
+  }
+}
+
+.ex-pop__bars {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 .75rem;
+  display: grid;
+  gap: .3rem;
+
+  li {
+    display: grid;
+    grid-template-columns: 8.2rem 1fr 1.8rem;
+    align-items: center;
+    gap: .4rem;
+    font-size: .75rem;
+    color: var(--ex-ink);
+  }
+
+  i {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--ex-sky) var(--p), #e6ebf5 0);
+  }
+
+  b {
+    text-align: right;
+    color: var(--ex-navy);
+    cursor: help;
+  }
+}
+
+.ex-pop__link {
+  display: inline-block;
+  font-weight: 800;
+  color: var(--ex-blue);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Accesibilidad: sin animaciones si el usuario lo pide               */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

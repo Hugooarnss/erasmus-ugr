@@ -1,0 +1,82 @@
+<footer class="ex-footer">
+  <div class="ex-footer__stripe" aria-hidden="true"></div>
+
+  <div class="container ex-footer__top">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <a routerLink="/home" class="d-inline-block" aria-label="Ir a la portada">
+          <img class="ex-footer__logo" src="assets/custom/images/erasmus-logo-dark.svg" alt="Erasmus · Experiencias UGR"/>
+        </a>
+        <p class="ex-footer__about">
+          Repositorio de experiencias Erasmus de estudiantes egresados de la Universidad de Granada:
+          testimonios, fotos, vídeos y destinos para ayudar a quien está a punto de elegir el suyo.
+          Acceso reservado a estudiantes y personal del centro.
+        </p>
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <h2 class="ex-footer__title">Explora</h2>
+        <ul class="list-unstyled ex-footer__links">
+          <li><a routerLink="/search">Testimonios</a></li>
+          <li><a routerLink="/browse/map">Mapa de destinos</a></li>
+          <li><a routerLink="/community-list">Países y universidades</a></li>
+          <li><a routerLink="/search" [queryParams]="{ 'f.has_content_in_original_bundle': 'true,equals' }">Fotos y vídeos</a></li>
+        </ul>
+      </div>
+
+      <div class="col-6 col-lg-4">
+        <h2 class="ex-footer__title">Participa</h2>
+        <ul class="list-unstyled ex-footer__links">
+          <li><a routerLink="/submit">Compartir mi experiencia</a></li>
+          <li><a routerLink="/home" fragment="faq">Preguntas frecuentes</a></li>
+          <li><a routerLink="/login">Iniciar sesión</a></li>
+          @if (showSendFeedback$ | async) {
+            <li><a routerLink="info/feedback">{{ 'footer.link.feedback' | translate }}</a></li>
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="ex-footer__bottom">
+    <div class="container d-flex flex-column flex-md-row flex-wrap align-items-center justify-content-between gap-2">
+      <p class="m-0">
+        &copy; {{ dateObj | date:'y' }} Erasmus · Experiencias UGR ·
+        Gestión de Recursos Digitales · Funciona con
+        <a href="https://dspace.org/" target="_blank" rel="noopener">DSpace</a>
+      </p>
+
+      <ul class="footer-info list-unstyled d-flex flex-wrap justify-content-center mb-0">
+        @if (showCookieSettings) {
+          <li>
+            <button class="btn btn-link" type="button" (click)="openCookieSettings()">
+              {{ 'footer.link.cookies' | translate }}
+            </button>
+          </li>
+        }
+        <li>
+          <a class="btn" routerLink="info/accessibility">{{ 'footer.link.accessibility' | translate }}</a>
+        </li>
+        @if (showPrivacyPolicy) {
+          <li>
+            <a class="btn" routerLink="info/privacy">{{ 'footer.link.privacy-policy' | translate }}</a>
+          </li>
+        }
+        @if (showEndUserAgreement) {
+          <li>
+            <a class="btn" routerLink="info/end-user-agreement">{{ 'footer.link.end-user-agreement' | translate }}</a>
+          </li>
+        }
+      </ul>
+    </div>
+
+    @if (coarLdnEnabled$ | async) {
+      <div class="container text-center text-md-end mt-1">
+        <a class="coar-notify-support-route" routerLink="info/coar-notify-support">
+          <img class="n-coar" src="assets/images/n-coar.svg" alt="COAR Notify"/>
+          {{ 'footer.link.coar-notify-support' | translate }}
+        </a>
+      </div>
+    }
+  </div>
+</footer>

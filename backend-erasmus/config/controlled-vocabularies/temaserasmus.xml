@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tesauro de temas para clasificar las experiencias Erasmus (vocabulario propio del repositorio). -->
+<node id="temaserasmus" label="Temas de la experiencia Erasmus">
+	<isComposedBy>
+		<node id="t-academico" label="Vida académica">
+			<isComposedBy>
+				<node id="t-academico-1" label="Asignaturas y convalidaciones"/>
+				<node id="t-academico-2" label="Profesorado y docencia"/>
+				<node id="t-academico-3" label="Exámenes y evaluación"/>
+				<node id="t-academico-4" label="Idioma de las clases"/>
+				<node id="t-academico-5" label="Instalaciones y biblioteca"/>
+				<node id="t-academico-6" label="Prácticas en empresa"/>
+			</isComposedBy>
+		</node>
+		<node id="t-alojamiento" label="Alojamiento">
+			<isComposedBy>
+				<node id="t-alojamiento-1" label="Residencia universitaria"/>
+				<node id="t-alojamiento-2" label="Piso compartido"/>
+				<node id="t-alojamiento-3" label="Búsqueda de alojamiento"/>
+			</isComposedBy>
+		</node>
+		<node id="t-vida" label="Vida diaria y coste">
+			<isComposedBy>
+				<node id="t-vida-1" label="Coste de vida"/>
+				<node id="t-vida-2" label="Transporte"/>
+				<node id="t-vida-3" label="Comida y gastronomía"/>
+				<node id="t-vida-4" label="Clima"/>
+				<node id="t-vida-5" label="Seguridad"/>
+			</isComposedBy>
+		</node>
+		<node id="t-ocio" label="Ocio y cultura">
+			<isComposedBy>
+				<node id="t-ocio-1" label="Viajes y excursiones"/>
+				<node id="t-ocio-2" label="Vida nocturna"/>
+				<node id="t-ocio-3" label="Cultura y museos"/>
+				<node id="t-ocio-4" label="Deporte"/>
+				<node id="t-ocio-5" label="Naturaleza"/>
+			</isComposedBy>
+		</node>
+		<node id="t-social" label="Integración social">
+			<isComposedBy>
+				<node id="t-social-1" label="ESN y asociaciones de estudiantes"/>
+				<node id="t-social-2" label="Aprendizaje del idioma local"/>
+				<node id="t-social-3" label="Compañeros internacionales"/>
+				<node id="t-social-4" label="Relación con estudiantes locales"/>
+			</isComposedBy>
+		</node>
+		<node id="t-tramites" label="Trámites y financiación">
+			<isComposedBy>
+				<node id="t-tramites-1" label="Beca y financiación"/>
+				<node id="t-tramites-2" label="Acuerdo de aprendizaje (Learning Agreement)"/>
+				<node id="t-tramites-3" label="Seguro médico"/>
+				<node id="t-tramites-4" label="Documentación y empadronamiento"/>
+			</isComposedBy>
+		</node>
+	</isComposedBy>
+</node>
