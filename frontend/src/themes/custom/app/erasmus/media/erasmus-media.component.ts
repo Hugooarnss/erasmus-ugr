@@ -11,10 +11,6 @@ import {
   OnDestroy,
   PLATFORM_ID,
 } from '@angular/core';
-import {
-  DomSanitizer,
-  SafeUrl,
-} from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import {
   of,
@@ -31,14 +27,18 @@ import {
 } from 'src/config/app-config.interface';
 
 import { Item } from '../../../../../app/core/shared/item.model';
+import { ErasmusDataService } from '../erasmus-data.service';
 
 interface Medio {
   uuid: string;
   titulo: string;
   descripcion: string;
   href: string;
-  url: SafeUrl | null;
+  /** URL con token de corta duración, ya cargada en el navegador */
+  url: string | null;
   cargando: boolean;
+  fallida?: boolean;
+  intentos?: number;
 }
 
 interface Documento {
@@ -56,8 +56,9 @@ const VID = /\.(mp4|webm|mov|m4v|ogv)$/i;
  * Fotos, vídeos y documentos de una experiencia.
  *
  * El visor multimedia de DSpace usa la URL directa de cada fichero, que el navegador pide
- * sin la sesión del usuario: con el acceso restringido las fotos no se cargarían. Aquí se
- * descargan con HttpClient (que añade el token de sesión) y se muestran como blob.
+ * sin la sesión del usuario: con el acceso restringido las fotos se quedan cargando. Aquí
+ * cada fichero se pide con un token de corta duración, como hace DSpace con las miniaturas
+ * (ver ErasmusDataService.firmar).
  */
 @Component({
   selector: 'ds-erasmus-media',
@@ -79,7 +80,6 @@ export class ErasmusMediaComponent implements OnChanges, OnDestroy {
   activa = 0;
   visor = false;
 
-  private blobs: string[] = [];
   private subs: Subscription[] = [];
   private readonly browser: boolean;
 
@@ -87,7 +87,7 @@ export class ErasmusMediaComponent implements OnChanges, OnDestroy {
     @Inject(APP_CONFIG) private appConfig: AppConfig,
     @Inject(PLATFORM_ID) platformId: object,
     private http: HttpClient,
-    private sanitizer: DomSanitizer,
+    private erasmus: ErasmusDataService,
     private cdr: ChangeDetectorRef,
   ) {
     this.browser = isPlatformBrowser(platformId);
@@ -158,14 +158,33 @@ export class ErasmusMediaComponent implements OnChanges, OnDestroy {
     }
   }
 
-  /** Los vídeos se descargan solo cuando el usuario pulsa «Reproducir». */
+  /** Los vídeos se piden solo cuando el usuario pulsa «Reproducir» (el token caduca enseguida). */
   reproducir(v: Medio): void {
     if (v.url || v.cargando) {
       return;
     }
     v.cargando = true;
     this.cdr.markForCheck();
-    this.cargar(v);
+    this.subs.push(this.erasmus.firmar(v.href).subscribe((url) => {
+      v.url = url;
+      v.cargando = false;
+      this.cdr.markForCheck();
+    }));
+  }
+
+  /** Si una foto ya mostrada deja de cargarse (p. ej. caché vaciada), se vuelve a pedir con un token nuevo. */
+  reintentar(f: Medio): void {
+    if (f.cargando || (f.intentos ?? 0) >= 2) {
+      f.url = null;
+      f.fallida = true;
+      this.cdr.markForCheck();
+      return;
+    }
+    f.intentos = (f.intentos ?? 0) + 1;
+    f.url = null;
+    f.cargando = true;
+    this.cdr.markForCheck();
+    this.cargar(f);
   }
 
   // ------------------------------------------------------------- interno
@@ -198,15 +217,10 @@ export class ErasmusMediaComponent implements OnChanges, OnDestroy {
   }
 
   private cargar(m: Medio): void {
-    this.subs.push(this.http.get(m.href, { responseType: 'blob' }).pipe(
-      catchError(() => of(null)),
-    ).subscribe((blob) => {
+    this.subs.push(this.erasmus.imagen(m.href).subscribe((url) => {
       m.cargando = false;
-      if (blob) {
-        const url = URL.createObjectURL(blob);
-        this.blobs.push(url);
-        m.url = this.sanitizer.bypassSecurityTrustUrl(url);
-      }
+      m.url = url;
+      m.fallida = !url;
       this.cdr.markForCheck();
     }));
   }
@@ -214,8 +228,6 @@ export class ErasmusMediaComponent implements OnChanges, OnDestroy {
   private limpiar(): void {
     this.subs.forEach((s) => s.unsubscribe());
     this.subs = [];
-    this.blobs.forEach((u) => URL.revokeObjectURL(u));
-    this.blobs = [];
     this.fotos = [];
     this.videos = [];
     this.documentos = [];

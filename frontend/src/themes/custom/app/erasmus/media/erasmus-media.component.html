@@ -7,9 +7,11 @@
     <button type="button" class="ex-gal__main" (click)="abrir(activa)"
       [attr.aria-label]="'Ampliar foto ' + (activa + 1) + ' de ' + fotos.length">
       @if (fotos[activa].url) {
-        <img [src]="fotos[activa].url" [alt]="fotos[activa].descripcion || fotos[activa].titulo">
+        <img [src]="fotos[activa].url" [alt]="fotos[activa].descripcion || fotos[activa].titulo" (error)="reintentar(fotos[activa])">
+      } @else if (fotos[activa].fallida) {
+        <span class="ex-gal__loading"><i class="fas fa-image" aria-hidden="true"></i><small>No se ha podido cargar la foto</small></span>
       } @else {
-        <span class="ex-gal__loading"><i class="fas fa-image" aria-hidden="true"></i></span>
+        <span class="ex-gal__loading"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i></span>
       }
       <span class="ex-gal__zoom" aria-hidden="true"><i class="fas fa-expand"></i></span>
       @if (fotos.length > 1) {
@@ -22,7 +24,7 @@
           <button type="button" role="listitem" class="ex-gal__thumb" [class.is-active]="i === activa"
             (click)="ver(i)" [attr.aria-label]="'Ver foto ' + (i + 1)">
             @if (f.url) {
-              <img [src]="f.url" alt="">
+              <img [src]="f.url" alt="" (error)="reintentar(f)">
             }
           </button>
         }

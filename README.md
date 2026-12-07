@@ -37,6 +37,14 @@ cp -r frontend/src/themes/custom RUTA_FRONTEND/src/themes/
 cd RUTA_FRONTEND
 ```
 
+Activa el módulo del tema (en DSpace viene comentado). Sin esto, la ficha de cada experiencia
+sale con la plantilla original de DSpace y las fotos no se ven:
+
+```bash
+sed -i -E 's#^// *(import \{ EagerThemeModule as CustomEagerThemeModule \})#\1#; s#^( *)// *(CustomEagerThemeModule,)#\1\2#' src/themes/eager-themes.module.ts
+grep -n Custom src/themes/eager-themes.module.ts   # las 2 líneas deben salir SIN // delante
+```
+
 Copia en `config/config.prod.yml` los bloques de `frontend/config/config.erasmus.yml`.
 Si una clave ya existe (por ejemplo `themes:` o `languages:`), **sustitúyela**: no la dupliques,
 porque una clave repetida provoca un error 500 al arrancar.

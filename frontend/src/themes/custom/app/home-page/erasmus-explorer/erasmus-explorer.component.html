@@ -70,7 +70,8 @@
     <nav class="ex-countries" aria-label="Explorar por país">
       <span class="ex-countries__label">Explora por país</span>
       @for (p of data.paises.slice(0, 10); track p.name) {
-        <a class="ex-country-chip" routerLink="/search" [queryParams]="{ query: p.name }">
+        <a class="ex-country-chip" routerLink="/search" [queryParams]="p.scope ? { scope: p.scope } : { query: p.name }"
+          [title]="'Ver las experiencias de ' + p.name">
           {{ p.name }} <span class="ex-country-chip__count">{{ p.count }}</span>
         </a>
       }

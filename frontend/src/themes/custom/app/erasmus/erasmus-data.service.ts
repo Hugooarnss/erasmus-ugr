@@ -18,6 +18,7 @@ import {
   shareReplay,
   startWith,
   switchMap,
+  take,
 } from 'rxjs/operators';
 import {
   APP_CONFIG,
@@ -68,7 +69,8 @@ export interface ErasmusData {
   estado: 'cargando' | 'anonimo' | 'ok' | 'error';
   testimonios: Testimonio[];
   destinos: Destino[];
-  paises: { name: string; count: number }[];
+  /** scope: UUID de la colección del país (las colecciones del repositorio son por país) */
+  paises: { name: string; count: number; scope?: string }[];
   totales: { testimonios: number; destinos: number; paises: number; media: number | null };
 }
 
@@ -97,6 +99,7 @@ export class ErasmusDataService {
 
   readonly data$: Observable<ErasmusData>;
 
+  /** Enlace (sin firmar) a la miniatura de cada ítem. */
   private thumbs = new Map<string, Observable<string | null>>();
   private readonly browser: boolean;
 
@@ -124,7 +127,10 @@ export class ErasmusDataService {
     );
   }
 
-  /** URL (blob) de la miniatura de un ítem, o null si no tiene. Se cachea. */
+  /**
+   * URL de la miniatura de un ítem, ya cargada en el navegador (o null si no tiene).
+   * Se puede usar directamente en [src] o en background-image.
+   */
   miniatura(uuid: string): Observable<string | null> {
     if (!this.browser) {
       return of(null);
@@ -132,15 +138,41 @@ export class ErasmusDataService {
     if (!this.thumbs.has(uuid)) {
       const base = this.appConfig.rest.baseUrl;
       this.thumbs.set(uuid, this.http.get<any>(`${base}/api/core/items/${uuid}/thumbnail`).pipe(
-        switchMap((b) => {
-          const href = b?._links?.content?.href;
-          return href ? this.http.get(href, { responseType: 'blob' }).pipe(map((blob) => URL.createObjectURL(blob))) : of(null);
-        }),
+        map((b) => b?._links?.content?.href ?? null),
         catchError(() => of(null)),
         shareReplay(1),
       ));
     }
-    return this.thumbs.get(uuid);
+    return this.thumbs.get(uuid).pipe(switchMap((href) => href ? this.imagen(href) : of(null)));
+  }
+
+  /**
+   * Añade a la URL de un fichero un token de corta duración (?authentication-token=…).
+   *
+   * El repositorio es de acceso restringido y el navegador pide las imágenes y vídeos
+   * (<img>, <video>, background-image) sin la sesión del usuario. DSpace resuelve esto
+   * igual en sus miniaturas: pide un token de un solo uso a /api/authn/shortlivedtokens
+   * y lo añade a la URL. El token caduca en segundos, así que hay que usar la URL enseguida.
+   */
+  firmar(href: string): Observable<string> {
+    return this.auth.getShortlivedToken().pipe(
+      take(1),
+      map((token) => token ? `${href}${href.includes('?') ? '&' : '?'}authentication-token=${token}` : href),
+      catchError(() => of(href)),
+    );
+  }
+
+  /**
+   * Firma y precarga una imagen. Emite la URL cuando la imagen ya está en el navegador
+   * (así, al mostrarla, sale de la caché y no vuelve a pedirse con el token caducado),
+   * o null si no se ha podido cargar. Si falla, lo reintenta una vez con un token nuevo.
+   */
+  imagen(href: string): Observable<string | null> {
+    if (!this.browser || !href) {
+      return of(null);
+    }
+    const intento = () => this.firmar(href).pipe(switchMap((url) => precargar(url)));
+    return intento().pipe(switchMap((url) => url ? of(url) : intento()));
   }
 
   /** Enlace de búsqueda filtrada por destino. */
@@ -152,19 +184,36 @@ export class ErasmusDataService {
 
   private cargar(): Observable<ErasmusData> {
     const url = `${this.appConfig.rest.baseUrl}/api/discover/search/objects`;
-    return this.http.get<any>(url, {
-      params: { dsoType: 'ITEM', size: String(ErasmusDataService.MAX_ITEMS) },
-    }).pipe(
-      map((res) => this.procesar(res)),
+    const items$ = this.http.get<any>(url, {
+      params: { dsoType: 'ITEM', size: String(ErasmusDataService.MAX_ITEMS), embed: 'thumbnail' },
+    });
+    // Colecciones (una por país) para que «Explora por país» abra la colección y no una búsqueda de texto
+    const colecciones$ = this.http.get<any>(url, {
+      params: { dsoType: 'COLLECTION', size: '100' },
+    }).pipe(catchError(() => of(null)));
+    return combineLatest([items$, colecciones$]).pipe(
+      map(([res, cols]) => this.procesar(res, cols)),
       catchError(() => of({ ...ERASMUS_VACIO, estado: 'error' as const })),
     );
   }
 
-  private procesar(res: any): ErasmusData {
+  private procesar(res: any, cols: any): ErasmusData {
     const objects: any[] = res?._embedded?.searchResult?._embedded?.objects ?? [];
-    const testimonios = objects
-      .map((o) => o?._embedded?.indexableObject)
-      .filter((i) => i?.metadata)
+    const items = objects.map((o) => o?._embedded?.indexableObject).filter((i) => i?.metadata);
+    // La búsqueda ya trae el enlace a la miniatura de cada ítem: se guarda para no pedirlo otra vez
+    items.forEach((i) => {
+      const href = i._embedded?.thumbnail?._links?.content?.href;
+      if (href && !this.thumbs.has(i.uuid)) {
+        this.thumbs.set(i.uuid, of(href));
+      }
+    });
+    const colecciones = new Map<string, string>();
+    (cols?._embedded?.searchResult?._embedded?.objects ?? [])
+      .map((o: any) => o?._embedded?.indexableObject)
+      .filter((c: any) => c?.uuid && c?.name)
+      .forEach((c: any) => colecciones.set(norm(c.name), c.uuid));
+
+    const testimonios = items
       .map((i) => this.testimonio(i))
       .filter((t) => t.place || t.lat !== null)
       .sort((a, b) => b.accessioned.localeCompare(a.accessioned));
@@ -198,7 +247,7 @@ export class ErasmusDataService {
     const porPais = new Map<string, number>();
     testimonios.forEach((t) => t.country && porPais.set(t.country, (porPais.get(t.country) ?? 0) + 1));
     const paises = Array.from(porPais.entries())
-      .map(([name, count]) => ({ name, count }))
+      .map(([name, count]) => ({ name, count, scope: colecciones.get(norm(name)) }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
     return {
@@ -268,6 +317,26 @@ export function avg(values: (number | null)[]): number | null {
 /** 4.5 → "4,5" */
 export function fmtNota(v: number | null): string {
   return v === null ? '–' : v.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+/** Carga una imagen en segundo plano: emite la URL si se carga y null si falla. */
+function precargar(url: string): Observable<string | null> {
+  return new Observable<string | null>((sub) => {
+    const img = new Image();
+    img.onload = () => {
+      sub.next(url);
+      sub.complete();
+    };
+    img.onerror = () => {
+      sub.next(null);
+      sub.complete();
+    };
+    img.src = url;
+    return () => {
+      img.onload = null;
+      img.onerror = null;
+    };
+  });
 }
 
 function norm(s: string): string {

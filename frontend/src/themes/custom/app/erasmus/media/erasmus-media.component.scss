@@ -334,3 +334,13 @@
   from { background-position: 200% 0; }
   to { background-position: 0 0; }
 }
+
+.ex-gal__loading {
+  flex-direction: column;
+  gap: .5rem;
+
+  small {
+    font-size: .8rem;
+    font-weight: 600;
+  }
+}
