@@ -72,6 +72,11 @@ export class ErasmusDestinosComponent implements OnInit, OnDestroy {
     return this.ordenar(this.modo);
   }
 
+  /** Sin valoraciones (testimonios antiguos sin encuesta) no tiene sentido la pestaña «Mejor valorados». */
+  get hayValoraciones(): boolean {
+    return this.data.destinos.some((d) => d.media.global !== null);
+  }
+
   cambiar(modo: 'populares' | 'valorados'): void {
     this.modo = modo;
     this.cdr.markForCheck();

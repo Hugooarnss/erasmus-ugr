@@ -5,6 +5,7 @@
         <span class="ex-kicker"><i class="fas fa-fire" aria-hidden="true"></i> Destinos destacados</span>
         <h2 id="ex-destinos-title" class="ex-display">¿Dónde repetirían?</h2>
       </div>
+      @if (hayValoraciones) {
       <div class="ex-tabs" role="group" aria-label="Ordenar destinos">
         <button type="button" class="ex-tab" [class.is-active]="modo === 'populares'"
           [attr.aria-pressed]="modo === 'populares'" (click)="cambiar('populares')">
@@ -15,6 +16,7 @@
           <i class="fas fa-star me-1" aria-hidden="true"></i> Mejor valorados
         </button>
       </div>
+      }
     </header>
 
     <div class="ex-destinos__grid">
@@ -41,10 +43,12 @@
             <div class="ex-dest__body">
               <h3 class="ex-dest__city">{{ d.city }}</h3>
               <p class="ex-dest__country">{{ d.country }}</p>
-              <div class="ex-dest__score">
-                <ds-erasmus-stars [value]="d.media.global"></ds-erasmus-stars>
-                <strong>{{ fmtNota(d.media.global) }}</strong>
-              </div>
+              @if (d.media.global !== null) {
+                <div class="ex-dest__score">
+                  <ds-erasmus-stars [value]="d.media.global"></ds-erasmus-stars>
+                  <strong>{{ fmtNota(d.media.global) }}</strong>
+                </div>
+              }
               <ul class="ex-dest__tags">
                 @if (coste(d)) {
                   <li><i class="fas fa-euro-sign" aria-hidden="true"></i> Coste: {{ coste(d) }}</li>

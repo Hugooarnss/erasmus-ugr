@@ -2,7 +2,7 @@
   <header class="ex-section-head">
     <span class="ex-kicker"><i class="fas fa-earth-europe" aria-hidden="true"></i> Mapa de destinos</span>
     <h2 id="ex-mapa-title" class="ex-display">¿A dónde se fueron?</h2>
-    <p>Cada marcador es un destino. Púlsalo para ver sus fotos, la valoración media y los testimonios.</p>
+    <p>Cada marcador es un destino. Púlsalo para ver sus fotos, sus universidades, la valoración media (si la hay) y los testimonios.</p>
   </header>
 
   <!-- Cifras del repositorio (calculadas con los datos reales) -->
@@ -23,9 +23,16 @@
       <span class="ex-stat__label">países</span>
     </li>
     <li class="ex-stat">
-      <span class="ex-stat__icon ex-stat__icon--yellow" aria-hidden="true"><i class="fas fa-star"></i></span>
-      <span class="ex-stat__num">{{ estado === 'ok' ? fmtNota(data.totales.media) : '–' }}</span>
-      <span class="ex-stat__label">nota media</span>
+      @if (estado === 'ok' && data.totales.media === null) {
+        <!-- Sin valoraciones todavía (testimonios antiguos): se muestra el número de universidades -->
+        <span class="ex-stat__icon ex-stat__icon--yellow" aria-hidden="true"><i class="fas fa-building-columns"></i></span>
+        <span class="ex-stat__num">{{ shown.universidades | number }}</span>
+        <span class="ex-stat__label">universidades</span>
+      } @else {
+        <span class="ex-stat__icon ex-stat__icon--yellow" aria-hidden="true"><i class="fas fa-star"></i></span>
+        <span class="ex-stat__num">{{ estado === 'ok' ? fmtNota(data.totales.media) : '–' }}</span>
+        <span class="ex-stat__label">nota media</span>
+      }
     </li>
   </ul>
 

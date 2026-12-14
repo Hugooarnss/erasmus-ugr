@@ -53,7 +53,7 @@ export class ErasmusExplorerComponent implements AfterViewInit, OnDestroy {
   readonly fmtNota = fmtNota;
 
   /** Valores que se muestran en las cifras (animados al entrar en pantalla) */
-  shown = { testimonios: 0, destinos: 0, paises: 0 };
+  shown = { testimonios: 0, destinos: 0, paises: 0, universidades: 0 };
 
   private L: any;
   private map: any;
@@ -206,8 +206,8 @@ export class ErasmusExplorerComponent implements AfterViewInit, OnDestroy {
         <p class="ex-pop__place">&#128205; ${this.escape(d.place)}</p>
         ${unis ? `<p class="ex-pop__unis">${unis}</p>` : ''}
         <div class="ex-pop__score">
-          <span class="ex-stars" style="--v:${g ?? 0}" role="img" aria-label="Valoración media ${fmtNota(g)} de 5"></span>
-          <strong>${fmtNota(g)}</strong><span>/5 · ${n} ${n === 1 ? 'testimonio' : 'testimonios'}</span>
+          ${g !== null ? `<span class="ex-stars" style="--v:${g}" role="img" aria-label="Valoración media ${fmtNota(g)} de 5"></span>
+          <strong>${fmtNota(g)}</strong><span>/5 · </span>` : ''}<span>${n} ${n === 1 ? 'testimonio' : 'testimonios'}</span>
         </div>
         ${barras ? `<ul class="ex-pop__bars">${barras}</ul>` : ''}
         ${accion}
@@ -298,6 +298,7 @@ export class ErasmusExplorerComponent implements AfterViewInit, OnDestroy {
           testimonios: Math.round(target.testimonios * ease),
           destinos: Math.round(target.destinos * ease),
           paises: Math.round(target.paises * ease),
+          universidades: Math.round(target.universidades * ease),
         };
         this.cdr.detectChanges();
         if (p < 1) {

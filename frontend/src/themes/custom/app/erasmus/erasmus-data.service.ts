@@ -71,12 +71,12 @@ export interface ErasmusData {
   destinos: Destino[];
   /** scope: UUID de la colección del país (las colecciones del repositorio son por país) */
   paises: { name: string; count: number; scope?: string }[];
-  totales: { testimonios: number; destinos: number; paises: number; media: number | null };
+  totales: { testimonios: number; destinos: number; paises: number; universidades: number; media: number | null };
 }
 
 export const ERASMUS_VACIO: ErasmusData = {
   estado: 'cargando', testimonios: [], destinos: [], paises: [],
-  totales: { testimonios: 0, destinos: 0, paises: 0, media: null },
+  totales: { testimonios: 0, destinos: 0, paises: 0, universidades: 0, media: null },
 };
 
 export const ASPECTOS: { key: keyof Valoraciones; label: string; low: string; high: string }[] = [
@@ -259,6 +259,7 @@ export class ErasmusDataService {
         testimonios: testimonios.length,
         destinos: destinos.length,
         paises: paises.length,
+        universidades: new Set(testimonios.map((t) => norm(t.university)).filter(Boolean)).size,
         media: avg(testimonios.map((t) => t.val.global)),
       },
     };

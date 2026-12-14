@@ -51,6 +51,7 @@ Uso:
 import argparse
 import csv
 import getpass
+import glob
 import hashlib
 import html
 import json
@@ -76,6 +77,7 @@ IMG_EXT = {'.jpg', '.jpeg', '.png', '.webp', '.heic', '.tif', '.tiff'}
 VID_EXT = {'.mp4', '.webm', '.mov', '.m4v', '.avi', '.3gp', '.mkv', '.wmv', '.mpg', '.mpeg', '.flv'}
 VID_WEB = {'.mp4', '.webm', '.m4v'}          # se reproducen en el navegador tal cual
 IGNORAR = {'desktop.ini', 'thumbs.db', '.ds_store'}
+ARCHIVOS = {'.zip', '.rar', '.7z'}             # se descomprimen y se usa lo que tengan dentro
 
 COMUNIDAD = 'Experiencias Erasmus'
 
@@ -105,7 +107,17 @@ PAISES = {
     'turkiye': 'Turquía', 'malta': 'Malta', 'islandia': 'Islandia', 'iceland': 'Islandia',
     'luxemburgo': 'Luxemburgo', 'luxembourg': 'Luxemburgo', 'suiza': 'Suiza', 'switzerland': 'Suiza',
     'chipre': 'Chipre', 'cyprus': 'Chipre', 'reino unido': 'Reino Unido', 'united kingdom': 'Reino Unido',
+    'rep checa': 'Chequia', 'rep. checa': 'Chequia', 'republica checa.': 'Chequia', 'czech': 'Chequia',
+    'eslovaquia.': 'Eslovaquia', 'rumanía': 'Rumanía', 'turquía': 'Turquía', 'bulgary': 'Bulgaria',
+    # códigos de país que aparecen en los nombres de carpeta («IT - Aitana», «Sofia - BG»)
+    'it': 'Italia', 'pt': 'Portugal', 'bg': 'Bulgaria', 'ro': 'Rumanía', 'cz': 'Chequia', 'sk': 'Eslovaquia',
+    'pl': 'Polonia', 'gr': 'Grecia', 'tr': 'Turquía', 'lv': 'Letonia', 'lt': 'Lituania', 'fi': 'Finlandia',
+    'hu': 'Hungría', 'nl': 'Países Bajos', 'fr': 'Francia', 'ee': 'Estonia', 'hr': 'Croacia', 'dk': 'Dinamarca',
+    'ie': 'Irlanda', 'mt': 'Malta',
 }
+
+# Ciudades de origen de los estudiantes: nunca son el destino
+NO_DESTINO = {'ceuta', 'granada', 'melilla', 'espana', 'spain'}
 
 # Ciudad → (nombre en español, país, latitud, longitud)
 CIUDADES = {}
@@ -147,13 +159,62 @@ for _nombre, _alias, _pais, _lat, _lon in [
     ('Galway', '', 'Irlanda', 53.2707, -9.0568), ('Cork', '', 'Irlanda', 51.8985, -8.4756),
     ('Budapest', '', 'Hungría', 47.4979, 19.0402), ('Bratislava', '', 'Eslovaquia', 48.1486, 17.1077),
     ('Liubliana', 'ljubljana', 'Eslovenia', 46.0569, 14.5058), ('Zagreb', '', 'Croacia', 45.815, 15.9819),
-    ('Atenas', 'athens athina', 'Grecia', 37.9838, 23.7275), ('Salónica', 'thessaloniki', 'Grecia', 40.6401, 22.9444),
+    ('Atenas', 'athens athina', 'Grecia', 37.9838, 23.7275), ('Tesalónica', 'salonica thessaloniki thessalonike', 'Grecia', 40.6401, 22.9444),
     ('Tallin', 'tallinn', 'Estonia', 59.437, 24.7536), ('Riga', '', 'Letonia', 56.9496, 24.1052),
     ('Vilna', 'vilnius', 'Lituania', 54.6872, 25.2797), ('Bucarest', 'bucuresti bucharest', 'Rumanía', 44.4268, 26.1025),
     ('Cluj-Napoca', 'cluj', 'Rumanía', 46.7712, 23.6236), ('Sofía', 'sofia', 'Bulgaria', 42.6977, 23.3219),
     ('Estambul', 'istanbul', 'Turquía', 41.0082, 28.9784), ('Ankara', '', 'Turquía', 39.9334, 32.8597),
     ('La Valeta', 'valletta msida malta', 'Malta', 35.8989, 14.5146), ('Reikiavik', 'reykjavik', 'Islandia', 64.1466, -21.9426),
     ('Luxemburgo', 'luxembourg', 'Luxemburgo', 49.6116, 6.1319),
+    # Destinos que aparecen en el Drive del centro y otros habituales de Erasmus
+    ('Adana', '', 'Turquía', 37.0, 35.3213), ('Esmirna', 'izmir', 'Turquía', 38.4237, 27.1428),
+    ('Antalya', '', 'Turquía', 36.8969, 30.7133), ('Bursa', '', 'Turquía', 40.1885, 29.061),
+    ('Eskisehir', 'eskişehir', 'Turquía', 39.7767, 30.5206), ('Konya', '', 'Turquía', 37.8746, 32.4932),
+    ('Edirne', '', 'Turquía', 41.6771, 26.5557), ('Trebisonda', 'trabzon', 'Turquía', 41.0027, 39.7168),
+    ('Aveiro', '', 'Portugal', 40.6405, -8.6538), ('Évora', 'evora', 'Portugal', 38.5714, -7.9135),
+    ('Castelo Branco', '', 'Portugal', 39.8222, -7.4909),
+    ('Leiria', '', 'Portugal', 39.7436, -8.8071), ('Viseu', '', 'Portugal', 40.661, -7.9097),
+    ('Setúbal', 'setubal', 'Portugal', 38.5244, -8.8882), ('Braganza', 'braganca bragança', 'Portugal', 41.8061, -6.7567),
+    ('Vila Real', '', 'Portugal', 41.3006, -7.7441),
+    ('Covilhã', 'covilha', 'Portugal', 40.2829, -7.5042), ('Santarém', 'santarem', 'Portugal', 39.2369, -8.685),
+    ('Portalegre', '', 'Portugal', 39.2967, -7.4285), ('Beja', '', 'Portugal', 38.0151, -7.8632),
+    ('Viana do Castelo', '', 'Portugal', 41.6932, -8.8329), ('Guimarães', 'guimaraes', 'Portugal', 41.4425, -8.2918),
+    ('Bari', '', 'Italia', 41.1171, 16.8719), ('Cagliari', '', 'Italia', 39.2238, 9.1217),
+    ('Cassino', 'casino', 'Italia', 41.4875, 13.8317), ('Foggia', '', 'Italia', 41.4622, 15.5446),
+    ('Palermo', '', 'Italia', 38.1157, 13.3615), ('Catania', '', 'Italia', 37.5079, 15.083),
+    ('Mesina', 'messina', 'Italia', 38.1938, 15.554), ('Salerno', '', 'Italia', 40.6824, 14.7681),
+    ('Perugia', 'perusa', 'Italia', 43.1107, 12.3908), ('Siena', '', 'Italia', 43.3188, 11.3308),
+    ('Parma', '', 'Italia', 44.8015, 10.3279), ('Módena', 'modena', 'Italia', 44.6471, 10.9252),
+    ('Ferrara', '', 'Italia', 44.8381, 11.6198), ('Verona', '', 'Italia', 45.4384, 10.9916),
+    ('Trento', '', 'Italia', 46.0748, 11.1217), ('Trieste', '', 'Italia', 45.6495, 13.7768),
+    ('Urbino', '', 'Italia', 43.7262, 12.6366), ('Macerata', '', 'Italia', 43.3007, 13.4533),
+    ('Lecce', '', 'Italia', 40.3515, 18.175), ('Sassari', '', 'Italia', 40.7259, 8.5557),
+    ('Cluj-Napoca', 'clujna cluj-napoca clujnapoca', 'Rumanía', 46.7712, 23.6236),
+    ('Iasi', 'iași jassy', 'Rumanía', 47.1585, 27.6014), ('Timisoara', 'timișoara timisoara', 'Rumanía', 45.7489, 21.2087),
+    ('Brasov', 'brașov', 'Rumanía', 45.6427, 25.5887), ('Constanza', 'constanta constanța', 'Rumanía', 44.1598, 28.6348),
+    ('Craiova', '', 'Rumanía', 44.3302, 23.7949), ('Oradea', '', 'Rumanía', 47.0465, 21.9189),
+    ('Sibiu', '', 'Rumanía', 45.7983, 24.1256),
+    ('Veliko Tarnovo', 'veliko tarnovo turnovo velikotarnovo', 'Bulgaria', 43.0757, 25.6172),
+    ('Plovdiv', '', 'Bulgaria', 42.1354, 24.7453), ('Varna', '', 'Bulgaria', 43.2141, 27.9147),
+    ('Olomouc', '', 'Chequia', 49.5938, 17.2509), ('Ostrava', '', 'Chequia', 49.8209, 18.2625),
+    ('Pilsen', 'plzen plzeň', 'Chequia', 49.7384, 13.3736),
+    ('Lodz', 'łódź odz', 'Polonia', 51.7592, 19.456), ('Józefów', 'jozefow', 'Polonia', 52.1366, 21.2353),
+    ('Lublin', '', 'Polonia', 51.2465, 22.5684), ('Katowice', '', 'Polonia', 50.2649, 19.0238),
+    ('Rzeszów', 'rzeszow', 'Polonia', 50.0412, 21.9991), ('Szczecin', '', 'Polonia', 53.4285, 14.5528),
+    ('Bialystok', 'białystok biaystok', 'Polonia', 53.1325, 23.1688), ('Opole', '', 'Polonia', 50.6751, 17.9213),
+    ('Torun', 'toruń', 'Polonia', 53.0138, 18.5984),
+    ('Seinäjoki', 'seinajoki', 'Finlandia', 62.7903, 22.8403), ('Laponia', 'lapland lappi', 'Finlandia', 66.5039, 25.7294),
+    ('Rovaniemi', '', 'Finlandia', 66.5039, 25.7294), ('Turku', '', 'Finlandia', 60.4518, 22.2666),
+    ('Tampere', '', 'Finlandia', 61.4978, 23.761), ('Oulu', '', 'Finlandia', 65.0121, 25.4651),
+    ('Jyväskylä', 'jyvaskyla', 'Finlandia', 62.2426, 25.7473), ('Kuopio', '', 'Finlandia', 62.8924, 27.677),
+    ('Kaunas', '', 'Lituania', 54.8985, 23.9036), ('Klaipeda', 'klaipėda', 'Lituania', 55.7033, 21.1443),
+    ('Tartu', '', 'Estonia', 58.378, 26.729), ('Jelgava', '', 'Letonia', 56.6511, 23.7128),
+    ('Košice', 'kosice', 'Eslovaquia', 48.7164, 21.2611), ('Nitra', '', 'Eslovaquia', 48.3069, 18.0864),
+    ('Debrecen', '', 'Hungría', 47.5316, 21.6273), ('Szeged', '', 'Hungría', 46.253, 20.1414),
+    ('Pécs', 'pecs', 'Hungría', 46.0727, 18.2323), ('Maribor', '', 'Eslovenia', 46.5547, 15.6459),
+    ('Patras', 'patra', 'Grecia', 38.2466, 21.7346), ('Heraclión', 'heraklion iraklio', 'Grecia', 35.3387, 25.1442),
+    ('Ioánina', 'ioannina', 'Grecia', 39.665, 20.8537), ('Volos', '', 'Grecia', 39.361, 22.9425),
+    ('Rijeka', '', 'Croacia', 45.3271, 14.4422), ('Osijek', '', 'Croacia', 45.555, 18.6955),
 ]:
     for _k in [_nombre] + _alias.split():
         CIUDADES[norm(_k)] = (_nombre, _pais, _lat, _lon)
@@ -305,28 +366,54 @@ def anonimizar(texto):
     return texto, n
 
 
+PARTICULAS = {'de', 'del', 'la', 'las', 'los', 'y', 'da', 'do', 'dos', 'van', 'von'}
+# Primeras partes y segundas partes habituales de nombres compuestos
+NOMBRES_1 = {'juan', 'jose', 'maria', 'ma', 'ana', 'luis', 'miguel', 'jesus', 'francisco', 'antonio', 'carlos',
+             'pedro', 'jorge', 'angel', 'rosa', 'carmen', 'mari', 'pilar', 'eva', 'jose maria', 'juana', 'manuel'}
+NOMBRES_2 = {'francisco', 'carlos', 'jose', 'maria', 'antonio', 'manuel', 'luis', 'angel', 'pablo', 'ignacio',
+             'javier', 'isabel', 'pilar', 'carmen', 'teresa', 'dolores', 'jesus', 'alberto', 'andres', 'miguel',
+             'ramon', 'david', 'belen', 'elena', 'eugenia', 'rosa', 'jose', 'victoria', 'lourdes', 'cristina'}
+
+
 def formato_nombre(nombre):
-    """«Ana García López» → «García López, Ana» (formato de autor de DSpace)."""
-    nombre = re.sub(r'\s+', ' ', nombre or '').strip()
+    """«Ana García López» → «García López, Ana»; «David González del Valle» → «González del Valle, David»;
+    «MohamedMohamedKaddur» → «Mohamed Kaddur, Mohamed» (formato de autor de DSpace)."""
+    nombre = re.sub(r'(?<=[a-záéíóúñ])(?=[A-ZÁÉÍÓÚÑ])', ' ', nombre or '') if ' ' not in (nombre or '').strip() else nombre
+    nombre = re.sub(r'\s+', ' ', nombre or '').strip(' .-_')
     if not nombre or ',' in nombre:
         return nombre
-    partes = nombre.split(' ')
-    if len(partes) == 1:
-        return nombre
-    n_nombre = 2 if len(partes) >= 4 else 1
-    return ' '.join(partes[n_nombre:]) + ', ' + ' '.join(partes[:n_nombre])
+    if nombre.isupper() or nombre.islower():
+        nombre = ' '.join(w.capitalize() if w.lower() not in PARTICULAS else w.lower() for w in nombre.split())
+    # Grupos: las partículas van con la palabra siguiente («del Valle»)
+    grupos, pendiente = [], ''
+    for w in nombre.split(' '):
+        if w.lower() in PARTICULAS:
+            pendiente += w + ' '
+        else:
+            grupos.append(pendiente + w)
+            pendiente = ''
+    if pendiente and grupos:
+        grupos[-1] += ' ' + pendiente.strip()
+    if len(grupos) == 1:
+        return grupos[0]
+    compuesto = len(grupos) >= 2 and norm(grupos[0]) in NOMBRES_1 and norm(grupos[1]) in NOMBRES_2
+    if compuesto and len(grupos) == 2:
+        return nombre                                   # «Jose Carlos»: solo nombre, sin apellidos
+    n_nombre = 2 if len(grupos) >= 4 or compuesto else 1
+    return ' '.join(grupos[n_nombre:]) + ', ' + ' '.join(grupos[:n_nombre])
 
 
 def normalizar_curso(valor, aviso):
-    m = re.search(r'(\d{2,4})\s*[/\-–]\s*(\d{2,4})', valor or '')
-    if not m:
-        if valor:
-            aviso.add(f'curso no reconocido: «{valor}»')
-        return ''
-    a, b = int(m.group(1)), int(m.group(2))
-    a += 2000 if a < 100 else 0
-    b += 2000 if b < 100 else 0
-    return f'{a}-{b}'
+    """«2017/2018», «17-18», «2019 2020» → «2017-2018». «3º» o «tercero» (curso de la carrera) → ''."""
+    for m in re.finditer(r'(\d{2,4})\s*(?:[/\-–]|\s)\s*(\d{2,4})', valor or ''):
+        a, b = int(m.group(1)), int(m.group(2))
+        a += 2000 if a < 100 else 0
+        b += 2000 if b < 100 else 0
+        if b == a + 1 and 2000 < a <= datetime.now().year:
+            return f'{a}-{b}'
+    if re.search(r'20\d\d', valor or ''):
+        aviso.add(f'curso no reconocido: «{valor}»')
+    return ''
 
 
 def normalizar_duracion(valor):
@@ -407,17 +494,22 @@ _cache_geo = {}
 
 
 def geolocalizar(ciudad, pais, online, cache_path, aviso):
+    """(ciudad en español, país, lat, lon). Tabla interna; si no está, OpenStreetMap (con --geocodificar),
+    que también dice el país. Los resultados de OpenStreetMap se guardan en caché."""
     k = norm(ciudad)
     if k in CIUDADES:
         return CIUDADES[k]
+    if ciudad.isupper() or ciudad.islower():
+        ciudad = ' '.join(w.capitalize() for w in ciudad.split())
     clave = f'{k}|{norm(pais)}'
     if not _cache_geo and cache_path and os.path.exists(cache_path):
         _cache_geo.update(json.load(open(cache_path, encoding='utf-8')))
-    if clave in _cache_geo:
-        lat, lon = _cache_geo[clave]
-        return ciudad, pais, lat, lon
+    guardado = _cache_geo.get(clave)
+    if guardado and (len(guardado) > 2 or pais or not online):
+        return ciudad, (guardado[2] if len(guardado) > 2 else '') or pais, guardado[0], guardado[1]
     if online:
-        q = urllib.parse.urlencode({'city': ciudad, 'country': pais, 'format': 'json', 'limit': 1})
+        q = urllib.parse.urlencode({'q': f'{ciudad}, {pais}' if pais else ciudad, 'format': 'json', 'limit': 1,
+                                    'addressdetails': 1, 'accept-language': 'es'})
         req = urllib.request.Request('https://nominatim.openstreetmap.org/search?' + q,
                                      headers={'User-Agent': 'ETL-Repositorio-Erasmus-UGR/1.0 (practica universitaria)'})
         try:
@@ -425,13 +517,18 @@ def geolocalizar(ciudad, pais, online, cache_path, aviso):
             res = json.load(urllib.request.urlopen(req, timeout=20))
             if res:
                 lat, lon = float(res[0]['lat']), float(res[0]['lon'])
-                _cache_geo[clave] = [lat, lon]
+                pais_osm = (res[0].get('address') or {}).get('country', '')
+                pais_osm = PAISES.get(norm(pais_osm), pais_osm)
+                _cache_geo[clave] = [lat, lon, pais_osm]
                 if cache_path:
                     json.dump(_cache_geo, open(cache_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-                return ciudad, pais, lat, lon
+                aviso.add(f'«{ciudad}» situada con OpenStreetMap en {pais_osm or "?"} (revísalo)')
+                return ciudad, pais or pais_osm, lat, lon
+            aviso.add(f'OpenStreetMap no encuentra «{ciudad}»')
         except Exception as e:  # noqa: BLE001
             aviso.add(f'geolocalización online fallida para {ciudad}: {e}')
-    aviso.add(f'sin coordenadas para «{ciudad}» (añádelas a mano o usa --geocodificar)')
+    else:
+        aviso.add(f'sin coordenadas para «{ciudad}» (añádelas a mano o usa --geocodificar)')
     return ciudad, pais, None, None
 
 
@@ -441,18 +538,44 @@ TXT = '{urn:oasis:names:tc:opendocument:xmlns:text:1.0}'
 
 
 def texto_docx(ruta):
+    """Párrafos de un .docx. Los saltos de línea dentro de un párrafo (habituales en los formularios:
+    «Ciudad: Bari↵Universidad: ...») separan líneas distintas."""
     with zipfile.ZipFile(ruta) as z:
         raiz = ET.fromstring(z.read('word/document.xml'))
-    return [''.join(t.text or '' for t in p.iter(W + 't')) for p in raiz.iter(W + 'p')]
+    out = []
+    for p in raiz.iter(W + 'p'):
+        trozos = []
+        for el in p.iter():
+            if el.tag == W + 't':
+                trozos.append(el.text or '')
+            elif el.tag in (W + 'br', W + 'cr'):
+                trozos.append('\n')
+            elif el.tag == W + 'tab':
+                trozos.append(' ')
+        out.append(''.join(trozos))
+    return out
 
 
 def texto_odt(ruta):
     with zipfile.ZipFile(ruta) as z:
         raiz = ET.fromstring(z.read('content.xml'))
+
+    def plano(el):
+        partes = [el.text or '']
+        for hijo in el:
+            if hijo.tag == TXT + 'line-break':
+                partes.append('\n')
+            elif hijo.tag in (TXT + 'tab', TXT + 's'):
+                partes.append(' ')
+            else:
+                partes.append(plano(hijo))
+            partes.append(hijo.tail or '')
+        return ''.join(partes)
+
     out = []
     for el in raiz.iter():
         if el.tag in (TXT + 'p', TXT + 'h'):
-            out.append(''.join(el.itertext()))
+            out.append(plano(el))
     return out
 
 
@@ -482,19 +605,33 @@ def texto_pdf(ruta):
 
 def extraer_texto(ruta):
     ext = os.path.splitext(ruta)[1].lower()
-    if ext == '.docx':
-        pars = texto_docx(ruta)
-    elif ext == '.odt':
-        pars = texto_odt(ruta)
-    elif ext == '.pdf':
-        pars = texto_pdf(ruta)
-    elif ext == '.txt':
-        pars = re.split(r'\n\s*\n', open(ruta, encoding='utf-8', errors='replace').read())
-    else:  # .doc / .rtf: se pasa antes a PDF y se lee de ahí
+    try:
+        if ext == '.docx':
+            pars = texto_docx(ruta)
+        elif ext == '.odt':
+            pars = texto_odt(ruta)
+        elif ext == '.pdf':
+            pars = texto_pdf(ruta)
+        elif ext == '.txt':
+            pars = re.split(r'\n\s*\n', open(ruta, encoding='utf-8', errors='replace').read())
+        else:
+            raise ValueError('se lee a través de PDF')
+    except Exception:  # noqa: BLE001
+        # .doc, .rtf o un fichero con la extensión equivocada (p. ej. un .doc renombrado a .docx):
+        # LibreOffice lo pasa a PDF y se lee de ahí
         with tempfile.TemporaryDirectory() as tmp:
             pdf = a_pdf(ruta, tmp)
             pars = texto_pdf(pdf)
-    return [re.sub(r'\s+', ' ', p).strip() for p in pars if p and p.strip()]
+    out = []
+    for p in pars:
+        lineas = [l for l in (p or '').split('\n') if l.strip()]
+        # Un salto de línea dentro de un párrafo separa campos de formulario («Ciudad: Bari↵Universidad: ...»);
+        # en un texto normal es solo un salto visual y el párrafo se mantiene entero
+        if len(lineas) > 1 and sum(1 for l in lineas if PAR_RE.match(l)) * 2 >= len(lineas):
+            out += lineas
+        else:
+            out.append(' '.join(lineas))
+    return [re.sub(r'\s+', ' ', p).strip() for p in out if p and p.strip()]
 
 
 def soffice():
@@ -554,8 +691,25 @@ def limpiar_foto(origen, destino, aviso):
         shutil.copy2(origen, destino)
         aviso.add('Pillow no instalado: foto copiada SIN limpiar los metadatos EXIF (sudo apt install python3-pil)')
         return destino
+    leer, temporal = origen, None
+    if os.path.splitext(origen)[1].lower() in ('.heic', '.heif'):   # fotos de iPhone
+        try:
+            import pillow_heif
+            pillow_heif.register_heif_opener()
+        except ImportError:
+            if not shutil.which('heif-convert'):
+                aviso.add(f'foto {os.path.basename(origen)} en HEIC (iPhone) no importada: '
+                          'instala libheif-examples (sudo apt install libheif-examples)')
+                return None
+            temporal = destino + '.heic.jpg'
+            subprocess.run(['heif-convert', origen, temporal], capture_output=True, timeout=180)
+            candidatos = sorted(glob.glob(destino + '.heic*.jpg'))
+            if not candidatos:
+                aviso.add(f'no se pudo convertir la foto HEIC {os.path.basename(origen)}')
+                return None
+            leer = candidatos[0]
     try:
-        with Image.open(origen) as im:
+        with Image.open(leer) as im:
             im = ImageOps.exif_transpose(im)
             if im.mode not in ('RGB', 'L'):
                 im = im.convert('RGB')
@@ -566,6 +720,10 @@ def limpiar_foto(origen, destino, aviso):
     except Exception as e:  # noqa: BLE001
         aviso.add(f'no se pudo procesar la foto {os.path.basename(origen)}: {e}')
         return None
+    finally:
+        if temporal:
+            for t in glob.glob(destino + '.heic*.jpg'):
+                os.remove(t)
 
 
 def nombre_seguro(s):
@@ -633,6 +791,38 @@ def ficheros_de(ruta):
     return out
 
 
+def descomprimir(ruta, destino, aviso):
+    """Extrae un .zip (sin salir de la carpeta de destino) o un .rar/.7z (con 7z o unrar)."""
+    nombre = os.path.basename(ruta)
+    os.makedirs(destino, exist_ok=True)
+    raiz = os.path.realpath(destino) + os.sep
+    try:
+        if ruta.lower().endswith('.zip'):
+            with zipfile.ZipFile(ruta) as z:
+                for info in z.infolist():
+                    salida = os.path.realpath(os.path.join(destino, info.filename))
+                    if info.is_dir() or not salida.startswith(raiz):
+                        continue
+                    os.makedirs(os.path.dirname(salida), exist_ok=True)
+                    with z.open(info) as origen, open(salida, 'wb') as fin:
+                        shutil.copyfileobj(origen, fin)
+            return True
+        comandos = []
+        if ruta.lower().endswith('.rar'):
+            comandos += [[exe, 'x', '-o+', '-y', ruta, destino + os.sep] for exe in ('unrar', 'unrar-free', 'unar')
+                         if shutil.which(exe)][:1]
+        comandos += [[exe, 'x', '-y', f'-o{destino}', ruta] for exe in ('7z', '7zz', '7za') if shutil.which(exe)][:1]
+        for cmd in comandos:
+            if cmd[0] == 'unar':
+                cmd = ['unar', '-f', '-o', destino, ruta]
+            if subprocess.run(cmd, capture_output=True, timeout=900).returncode == 0:
+                return True
+        aviso.add(f'no se puede abrir {nombre}: instala unrar (sudo apt install unrar) o descomprímelo a mano')
+    except Exception as e:  # noqa: BLE001
+        aviso.add(f'no se pudo descomprimir {nombre}: {e}')
+    return False
+
+
 def huella(ruta):
     h = hashlib.md5()
     with open(ruta, 'rb') as f:
@@ -643,7 +833,7 @@ def huella(ruta):
 
 def tipo_lugar(texto):
     """'ciudad', 'pais' o None. Acepta «Braga (Portugal)»."""
-    k = norm(re.sub(r'\(.*?\)', '', texto or ''))
+    k = norm(re.sub(r'\(.*?\)', '', texto or '')).strip(' .,')
     if k in CIUDADES:
         return 'ciudad'
     if k in PAISES:
@@ -652,20 +842,52 @@ def tipo_lugar(texto):
 
 
 def partes_carpeta(carpeta, aviso):
-    """«Braga - Hamza Harrouch» / «García López, Ana - Bolonia» / «Polonia - Hallar» → (destino, nombre)."""
-    partes = [p.strip() for p in re.split(r'\s+[-–—]\s+', carpeta) if p.strip()]
+    """Nombre de la carpeta → (ciudad, país, nombre). Formatos vistos en el Drive:
+    «Braga - Hamza», «Polonia - Hallar», «Jesus Vega - Sofia - BG», «Guillermo (Sofia - Bulgaria)»,
+    «Hanna Bulgaria», «Veliko . Alvaro Illana», «Laura Perez» (solo el nombre)."""
+    texto = re.sub(r'\s+', ' ', carpeta).strip()
+    partes = []
+    m = re.match(r'^(.*?)\((.*)\)\s*$', texto)
+    if m and any(tipo_lugar(x) for x in re.split(r'\s*[-,/]\s*', m.group(2))):
+        partes = [m.group(1).strip()] + [x.strip() for x in re.split(r'\s*[-,/]\s*', m.group(2)) if x.strip()]
+    else:
+        texto = re.sub(r'\s*\((?:[^)]*)\)\s*', ' ', texto).strip()   # «(2º erasmus)»
+        partes = [p.strip() for p in re.split(r'\s+[-–—.]\s+|\s*_\s*-\s*', texto) if p.strip()]
     if len(partes) == 1:
-        partes = [p.strip() for p in re.split(r'\s*[-–—_]\s*', carpeta) if p.strip()]
-    lugar = next((p for p in partes if tipo_lugar(p)), None)
-    if lugar is None:
-        lugar = partes[0] if len(partes) > 1 else ''
-        if lugar:
-            aviso.add(f'destino «{lugar}» tomado del nombre de la carpeta (no está en la tabla de ciudades)')
-    nombre = ' '.join(p for p in partes if p is not lugar)
-    return lugar, nombre
+        # «Hanna Bulgaria», «Miguel Finlandia»: un lugar pegado al principio o al final del nombre
+        palabras = partes[0].split(' ')
+        if len(palabras) > 1 and len(palabras[-1]) > 3 and tipo_lugar(palabras[-1]):
+            partes = [' '.join(palabras[:-1]), palabras[-1]]
+        elif len(palabras) > 1 and len(palabras[0]) > 3 and tipo_lugar(palabras[0]):
+            partes = [palabras[0], ' '.join(palabras[1:])]
+    ciudad = next((p for p in partes if tipo_lugar(p) == 'ciudad'), '')
+    pais = next((p for p in partes if tipo_lugar(p) == 'pais'), '')
+    nombre = ' '.join(p for p in partes if not tipo_lugar(p))
+    if not ciudad and not pais and len(partes) > 1:
+        # Convención del Drive: «Destino - Nombre»
+        ciudad, nombre = partes[0], ' '.join(partes[1:])
+        aviso.add(f'destino «{ciudad}» tomado del nombre de la carpeta (no está en la tabla de ciudades)')
+    return ciudad, pais, nombre
+
+
+def separar_destino(valor):
+    """«Olomouc, República Checa» / «Bari (Italia)» / «Bulgaria (Sofia)» / «Estambul, Turquía.» → (ciudad, país).
+    Una ciudad que no está en la tabla se devuelve igualmente (se buscará en OpenStreetMap)."""
+    v = re.sub(r'\s+', ' ', valor or '').strip(' .;')
+    m = re.match(r'^(.*?)\s*\((.*?)\)', v)
+    partes = [m.group(1), m.group(2)] if m else (v.rsplit(',', 1) if ',' in v else [v])
+    partes = [x.strip(' .') for x in partes if x.strip(' .')]
+    ciudad = next((x for x in partes if tipo_lugar(x) == 'ciudad'), '')
+    pais = next((x for x in partes if tipo_lugar(x) == 'pais'), '')
+    if not ciudad and partes and not tipo_lugar(partes[0]) and norm(partes[0]) not in NO_DESTINO \
+            and len(partes[0].split()) <= 4:
+        ciudad = partes[0]
+    return ciudad, pais
 
 
 PAR_RE = re.compile(r'^\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ][^:]{1,48}?)\s*:\s*(.+)$')
+# Corte antes de una etiqueta de formulario en mitad de un párrafo: « Universidad de destino: »
+SEGMENTO_RE = re.compile(r'\s+(?=[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?: (?:[a-záéíóúñ/]+|[A-Z]{2,})){0,4}:\s)')
 
 
 def analizar_doc(ruta, aviso):
@@ -675,18 +897,23 @@ def analizar_doc(ruta, aviso):
     except Exception as e:  # noqa: BLE001
         aviso.add(f'no se pudo leer {os.path.basename(ruta)}: {e}')
         parrafos = []
-    pares, sensibles = [], set()
+    pares, sensibles, formulario = [], set(), set()
     for i, p in enumerate(parrafos):
-        m = PAR_RE.match(p)
-        # Solo etiquetas cortas tipo formulario («Universidad de destino: ...»), no frases con dos puntos
-        if not m or len(m.group(2)) > 200 or len(m.group(1).split()) > 5:
-            continue
-        clave = norm(m.group(1))
-        if any(re.search(r'\b' + s + r'\b', clave) for s in CLAVES_SENSIBLES):
-            sensibles.add(i)
-        else:
-            pares.append([i, m.group(1).strip(), m.group(2).strip()])
-    return {'ruta': ruta, 'parrafos': parrafos, 'pares': pares, 'sensibles': sensibles,
+        # Un párrafo puede llevar varios campos seguidos («Ciudad: Bari Universidad de destino: ...»)
+        trozos = SEGMENTO_RE.split(p)
+        if all(PAR_RE.match(t) and len(PAR_RE.match(t).group(1).split()) <= 5 for t in trozos):
+            formulario.add(i)   # párrafo solo de campos: se quita del texto si se usa como metadato
+        for trozo in trozos:
+            m = PAR_RE.match(trozo)
+            # Solo etiquetas cortas tipo formulario («Universidad de destino: ...»), no frases con dos puntos
+            if not m or len(m.group(2)) > 200 or len(m.group(1).split()) > 5:
+                continue
+            clave = norm(m.group(1))
+            if any(re.search(r'\b' + s + r'\b', clave) for s in CLAVES_SENSIBLES):
+                sensibles.add(i)
+            else:
+                pares.append([i, m.group(1).strip(), m.group(2).strip(' .;')])
+    return {'ruta': ruta, 'parrafos': parrafos, 'pares': pares, 'sensibles': sensibles, 'formulario': formulario,
             'palabras': sum(len(p.split()) for p in parrafos)}
 
 
@@ -698,6 +925,8 @@ class Datos:
         self.docs = docs
         self.usados = set()  # (ruta, índice de párrafo) ya convertidos en metadatos
 
+    EXCLUIR = ('origen', 'nacimiento', 'nacionalidad', 'residencia', 'procedencia', 'domicilio', 'casa')
+
     def get(self, *claves, exacta=False):
         v = campo(self.enc, *claves)
         if v:
@@ -706,20 +935,33 @@ class Datos:
             for d in self.docs:
                 for i, k, valor in d['pares']:
                     nk = norm(k)
+                    if any(x in nk for x in self.EXCLUIR):
+                        continue
                     if (nk == norm(clave)) if exacta else (norm(clave) in nk):
-                        self.usados.add((d['ruta'], i))
+                        if i in d['formulario']:
+                            self.usados.add((d['ruta'], i))
                         return valor
         return ''
 
 
 def ciudad_en_texto(texto, pais):
-    """Ciudad (de la tabla) más mencionada en el texto, del país indicado si se conoce."""
+    """Ciudad (de la tabla) del título del testimonio o, si no, la más mencionada en el texto
+    (del país indicado si se conoce). Los viajes a otras ciudades no deben ganar al destino."""
+    def candidatas(k_pais):
+        return [(k, v) for k, v in CIUDADES.items() if not k_pais or norm(v[1]) == norm(k_pais)]
+    for linea in [l for l in (texto or '').split('\n') if l.strip()][:2]:
+        lt = ' ' + norm(linea) + ' '
+        en_titulo = {v[0] for k, v in candidatas(pais) if re.search(r'(?<![a-z])' + re.escape(k) + r'(?![a-z])', lt)}
+        if len(en_titulo) == 1:
+            return en_titulo.pop()
     t = ' ' + norm(texto) + ' '
+    inicio = t[:300]
     cuenta = {}
     for k, (nombre, p, _lat, _lon) in CIUDADES.items():
         if pais and norm(p) != norm(pais):
             continue
-        n = len(re.findall(r'(?<![a-z])' + re.escape(k) + r'(?![a-z])', t))
+        patron = r'(?<![a-z])' + re.escape(k) + r'(?![a-z])'
+        n = len(re.findall(patron, t)) + 5 * len(re.findall(patron, inicio))
         if n:
             cuenta[nombre] = cuenta.get(nombre, 0) + n
     return max(cuenta, key=cuenta.get) if cuenta else None
@@ -729,12 +971,19 @@ CURSO_TXT_RE = re.compile(r'(?<!\d)(20[0-3]\d)\s*[/\-–]\s*(20[0-3]\d|[0-3]\d)(
 FECHA_NOMBRE_RE = re.compile(r'(?<!\d)(20[0-3]\d)[-_]?(0[1-9]|1[0-2])[-_]?([0-2]\d|3[01])(?!\d)')
 
 
+CURSO_CORTO_RE = re.compile(r'(?:curso|erasmus|ano)\W+(?:\w+\W+){0,3}?(\d{2})\s*[/\-–]\s*(\d{2})(?!\d)')
+
+
 def curso_en_texto(texto):
     for m in CURSO_TXT_RE.finditer(texto or ''):
         a, b = int(m.group(1)), int(m.group(2))
         b += 2000 if b < 100 else 0
         if b == a + 1:
             return f'{a}-{b}'
+    for m in CURSO_CORTO_RE.finditer(norm(texto)):   # «Erasmus en Sofía 18/19»
+        a, b = int(m.group(1)), int(m.group(2))
+        if b == a + 1 and 5 <= a <= 40:
+            return f'20{a:02d}-20{b:02d}'
     return ''
 
 
@@ -746,12 +995,12 @@ def fecha_foto(ruta):
             exif = im.getexif()
             v = exif.get_ifd(0x8769).get(36867) or exif.get(306)
             m = re.match(r'(\d{4}):(\d{2})', str(v or ''))
-            if m and 2000 < int(m.group(1)) < 2100:
+            if m and 2008 <= int(m.group(1)) <= datetime.now().year:   # fuera de eso: cámara sin fecha bien puesta
                 return int(m.group(1)), int(m.group(2))
     except Exception:  # noqa: BLE001
         pass
     m = FECHA_NOMBRE_RE.search(os.path.basename(ruta))
-    return (int(m.group(1)), int(m.group(2))) if m else None
+    return (int(m.group(1)), int(m.group(2))) if m and 2008 <= int(m.group(1)) <= datetime.now().year else None
 
 
 def curso_por_fotos(fotos):
@@ -767,12 +1016,19 @@ def curso_por_fotos(fotos):
 UNI_RE = re.compile(
     r"\b((?:Universi(?:dad|dade|ty|tà|ta|tat|tät|té|te|teit|tet|tatea|tas)|Uniwersytet|Univerzita|Politecnico|"
     r"Politechnika|Hochschule|Haute [EÉ]cole)"
-    r"(?:\s+(?:[A-ZÁÉÍÓÚÀ-Ý][\w'’.\-]*|de|del|do|da|dos|das|di|degli|della|delle|of|du|des|der|zu|in|im|e|i|w|we|y|and)){1,7})")
+    r"(?:[ \t]+(?:[A-ZÁÉÍÓÚÀ-Ý][\w'’.\-]*|de|del|do|da|dos|das|di|degli|della|delle|of|du|des|der|zu|in|im|e|i|w|we|y|and)){1,7})")
+
+
+FIN_UNI = {'de', 'del', 'do', 'da', 'di', 'of', 'du', 'des', 'der', 'y', 'and', 'e', 'i', 'w', 'in', 'im', 'zu',
+           'sobre', 'antes', 'el', 'la', 'no', 'como', 'que', 'en', 'students', 'student', 'erasmus', 'pero'}
 
 
 def universidad_en_texto(texto):
     for m in UNI_RE.finditer(texto or ''):
-        u = re.sub(r'(\s+(de|del|do|da|di|of|du|des|der|y|and|e|i|w|in|im|zu))+$', '', m.group(1)).strip(' .,')
+        palabras = m.group(1).split()
+        while palabras and (norm(palabras[-1]) in FIN_UNI or len(palabras[-1]) == 1):
+            palabras.pop()
+        u = ' '.join(palabras).strip(' .,')
         if 'granada' not in norm(u) and len(u.split()) >= 2:
             return u
     return ''
@@ -794,17 +1050,30 @@ def temas_en_texto(texto, maximo=6):
     return [TEMAS[norm(e)] for e in elegidos if norm(e) in TEMAS]
 
 
+def es_nombre_completo(t, nombre):
+    """«Guillermo Rodríguez Sánchez» como primera línea cuando la carpeta solo dice «Guillermo»."""
+    palabras = t.replace(',', ' ').split()
+    tokens = set(norm(nombre).split())
+    return 2 <= len(palabras) <= 5 and all(w[:1].isupper() for w in palabras if norm(w) not in PARTICULAS) \
+        and tokens and tokens <= {norm(w) for w in palabras} and len(palabras) > len(tokens)
+
+
 def titulo_de(parrafos, nombre, ciudad, pais):
     """(título, resto). Descarta títulos genéricos como «EXPERIENCIA ERASMUS» o el propio nombre."""
     if not parrafos:
         return '', parrafos
     t = parrafos[0]
-    if len(t) > 140 or t.rstrip().endswith('.') or PAR_RE.match(t):
+    if len(t) > 140 or len(t.split()) > 14 or t.rstrip().endswith('.') or PAR_RE.match(t) or UNI_RE.match(t):
         return '', parrafos
-    palabras = set(re.findall(r'\w+', norm(t)))
-    conocidas = TITULO_GENERICO | set(norm(nombre).split()) | set(norm(ciudad).split()) | set(norm(pais).split())
-    if palabras <= conocidas or re.fullmatch(r'[\d\W]*', t):
+    palabras = {w for w in re.findall(r'\w+', norm(t)) if not w.isdigit() and not re.fullmatch(r'\d+[ao]', w)}
+    tokens_nombre = set(norm(formato_nombre(nombre).replace(',', ' ')).split())
+    lugar = set(norm(ciudad).split()) | set(norm(pais).split()) | \
+        {k for k, v in CIUDADES.items() if v[0] == ciudad}            # «Bologna» = «Bolonia»
+    resto = palabras - TITULO_GENERICO - tokens_nombre - lugar
+    # Genérico: «EXPERIENCIA ERASMUS», «Experiencia erasmus bologna, Italia» o el propio nombre del estudiante
+    if not resto or (len(palabras & tokens_nombre) >= 2 and len(resto) <= 1) or re.fullmatch(r'[\d\W]*', t):
         return '', parrafos[1:]
+    t = t.rstrip(' :')
     if t.isupper():
         t = t[0] + t[1:].lower()
         for lugar in (ciudad, pais):
@@ -874,6 +1143,14 @@ def transformar(reg, trabajo, args):
     aviso = Aviso()
     enc = reg['encuesta']
     ficheros = ficheros_de(reg['ruta']) if reg['ruta'] else []
+    # Fotos o documentos dentro de un .zip/.rar: se descomprimen aparte y se usan como el resto
+    for f in [f for f in ficheros if os.path.splitext(f)[1].lower() in ARCHIVOS]:
+        destino_zip = os.path.join(trabajo, '_extraido', nombre_seguro(reg['carpeta'] or 'encuesta'),
+                                   nombre_seguro(os.path.basename(f)))
+        if descomprimir(f, destino_zip, aviso):
+            ficheros.remove(f)
+            ficheros += ficheros_de(destino_zip)
+            aviso.add(f'descomprimido {os.path.basename(f)}')
 
     # --- Ficheros: documentos, fotos (sin duplicados) y vídeos
     docs = [f for f in ficheros if os.path.splitext(f)[1].lower() in DOC_EXT]
@@ -893,6 +1170,8 @@ def transformar(reg, trabajo, args):
              and os.path.splitext(f)[1].lower() not in IMG_EXT]
     for f in otros:
         aviso.add(f'fichero no importado (formato no admitido): {os.path.basename(f)}')
+    if not docs and not fotos and not videos:
+        return None, aviso + ['carpeta sin documentos, fotos ni vídeos: se omite']
 
     # --- Documentos: el testimonio es el que tiene más texto (mejor si su nombre lo indica)
     infos = [analizar_doc(d, aviso) for d in docs]
@@ -904,29 +1183,29 @@ def transformar(reg, trabajo, args):
         if testimonio['palabras'] == 0:
             testimonio = None
     datos = Datos(enc, infos)
-    texto_total = '\n'.join(p for i in infos for p in i['parrafos'])
+    # El testimonio primero: su título y su primera frase cuentan más para saber la ciudad
+    texto_total = '\n'.join(p for i in ([testimonio] if testimonio else []) + [i for i in infos if i is not testimonio]
+                            for p in i['parrafos'])
 
     # --- Nombre (lo único personal que se publica)
-    lugar_carpeta, nombre_carpeta = partes_carpeta(reg['carpeta'], aviso) if reg['carpeta'] else ('', '')
-    nombre = datos.get('nombre y apellidos', 'nombre completo') or \
+    ciudad_carpeta, pais_carpeta, nombre_carpeta = partes_carpeta(reg['carpeta'], aviso) if reg['carpeta'] \
+        else ('', '', '')
+    nombre_form = datos.get('nombre y apellidos', 'nombre completo') or \
         datos.get('nombre', 'alumno', 'alumna', 'estudiante', 'nombre del alumno', 'nombre del estudiante',
-                  exacta=True) or nombre_carpeta
+                  exacta=True)
+    nombre = nombre_form or nombre_carpeta
     autor = formato_nombre(nombre)
     if not autor:
         aviso.add('sin nombre del estudiante')
 
-    # --- Destino: encuesta / formulario → carpeta → texto del testimonio
-    ciudad = datos.get('ciudad')
-    pais = datos.get('pais', 'país')
-    if not ciudad and lugar_carpeta:
-        m = re.search(r'\((.*?)\)', lugar_carpeta)
-        if m and not pais:
-            pais = m.group(1)
-        lugar = re.sub(r'\s*\(.*?\)', '', lugar_carpeta).strip()
-        if tipo_lugar(lugar) == 'pais':
-            pais = pais or lugar
-        else:
-            ciudad = lugar
+    # --- Destino: formulario y carpeta (mejor lo que está en la tabla de ciudades); si no, el texto
+    ciudad_form, pais_form = separar_destino(
+        datos.get('ciudad de destino', 'ciudad destino', 'ciudad') or
+        datos.get('destino', 'lugar de destino', 'localidad', exacta=True))
+    _, pais_valor = separar_destino(datos.get('pais de destino', 'país de destino', 'pais', 'país'))
+    conocidas = [c for c in (ciudad_form, ciudad_carpeta) if c and tipo_lugar(c) == 'ciudad']
+    ciudad = conocidas[0] if conocidas else (ciudad_carpeta or ciudad_form)
+    pais = pais_form or pais_valor or pais_carpeta
     pais_norm = PAISES.get(norm(pais), pais.strip()) if pais else ''
     if not ciudad:
         ciudad = ciudad_en_texto(texto_total, pais_norm) or ''
@@ -996,6 +1275,10 @@ def transformar(reg, trabajo, args):
                 n_datos += 1
             elif (testimonio['ruta'], i) not in datos.usados:
                 parrafos.append(p)
+    if parrafos and not nombre_form and es_nombre_completo(parrafos[0], nombre):
+        nombre = parrafos[0].replace(',', ' ').strip()     # la carpeta solo traía el nombre de pila
+        autor = formato_nombre(nombre)
+        parrafos = parrafos[1:]
     titulo, parrafos = titulo_de(parrafos, nombre, lugar_txt, pais_es)
     texto_limpio = []
     for p in parrafos:
@@ -1006,8 +1289,7 @@ def transformar(reg, trabajo, args):
         aviso.add(f'anonimizado: {n_datos} dato(s) personal(es) eliminados del testimonio')
     consejos = campos['consejos']
     if not titulo:
-        tipo = 'Mi Erasmus en' if testimonio else 'Encuesta de satisfacción:'
-        titulo = f'{tipo} {lugar_txt}' + (f' ({curso})' if curso else '')
+        titulo = f'Mi Erasmus en {lugar_txt}' + (f' ({curso})' if curso else '')
 
     temas = normalizar_temas(campos['temas'], aviso)
     if not temas and texto_limpio:
@@ -1100,6 +1382,8 @@ def transformar(reg, trabajo, args):
         'carpeta': reg['carpeta'] or '(solo encuesta)',
         'titulo': titulo, 'autor': autor, 'pais': pais_es, 'destino': destino,
         'metadatos': md, 'ficheros': contenidos,
+        'huella': hashlib.md5(norm(' '.join(texto_limpio)).encode()).hexdigest()
+        if sum(len(p.split()) for p in texto_limpio) >= 60 else None,
     }, aviso
 
 
@@ -1133,7 +1417,6 @@ def escribir_saf(exp, dir_item, handle_coleccion):
 def deshacer(args, estado_path):
     """Borra de DSpace todas las experiencias que importó el ETL (según sus mapfiles) y las
     colecciones de país que se queden vacías. Útil para quitar los datos de prueba."""
-    import glob
     mapfiles = sorted(glob.glob(os.path.join(args.salida, 'mapfile-*')))
     mapfiles = [m for m in mapfiles if not m.endswith('.deshecho')]
     if not mapfiles:
@@ -1223,6 +1506,30 @@ def main():
               + (f'\n      avisos: ' + '; '.join(aviso) if aviso else ''))
         exp['avisos'] = aviso
         experiencias.append(exp)
+
+    # El mismo testimonio en dos carpetas (estudiante subido dos veces): se importa la carpeta más completa
+    por_huella = {}
+    for exp in experiencias:
+        if exp.get('huella'):
+            por_huella.setdefault(exp['huella'], []).append(exp)
+    for grupo in por_huella.values():
+        if len(grupo) > 1:
+            grupo.sort(key=lambda e: -len(e['ficheros']))
+            for e in grupo[1:]:
+                experiencias.remove(e)
+                motivo = f'mismo testimonio que la carpeta «{grupo[0]["carpeta"]}» (se importa esa, que está más completa)'
+                print(f'  = {e["carpeta"]}: {motivo}')
+                informe.append({'carpeta': e['carpeta'], 'titulo': e['titulo'], 'autor': e['autor'],
+                                'destino': e['destino'], 'ficheros': len(e['ficheros']), 'estado': 'OMITIDA',
+                                'avisos': motivo})
+
+    # Mismo estudiante y mismo destino en dos carpetas con textos distintos: se avisa para revisarlo
+    vistos = {}
+    for exp in experiencias:
+        clave = (norm(exp['autor']), norm(exp['destino']))
+        if exp['autor'] and clave in vistos:
+            exp['avisos'].add(f'¿duplicada? mismo estudiante y destino que la carpeta «{vistos[clave]}»')
+        vistos.setdefault(clave, exp['carpeta'])
 
     if not experiencias:
         print('\nNo hay experiencias nuevas que importar.')

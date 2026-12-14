@@ -15,12 +15,14 @@ Configuración de DSpace 9.4 y scripts de administración del repositorio.
 ## Requisitos (una vez)
 
 ```bash
-sudo apt install libreoffice-writer poppler-utils python3-pil ffmpeg
+sudo apt install libreoffice-writer poppler-utils python3-pil ffmpeg p7zip-full unrar libheif-examples
 ```
 
 LibreOffice convierte los testimonios a PDF, `poppler-utils` lee el texto de los PDF y `python3-pil`
 limpia los metadatos EXIF de las fotos (incluida la ubicación GPS). `ffmpeg` quita los metadatos de los
 vídeos y convierte a MP4 los que el navegador no reproduce (sin él, los vídeos se copian tal cual).
+`p7zip-full` y `unrar` abren las fotos que vengan dentro de un .rar o .7z (los .zip no necesitan nada), y
+`libheif-examples` convierte las fotos HEIC de iPhone. Si `unrar` no se instala, quita esa palabra del comando.
 
 ## Orden de instalación
 
