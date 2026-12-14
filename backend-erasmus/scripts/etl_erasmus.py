@@ -6,23 +6,31 @@ ETL del Repositorio de Experiencias Erasmus (UGR)
 Lleva las experiencias de la carpeta compartida (Drive) a DSpace sin trabajo manual.
 
 ORIGEN (lo que se descarga del Drive)
-  Drive Erasmus/
+  Outgoing/
   ├── Públicas/                     ← solo se importa esta carpeta
-  │   ├── Encuesta de satisfacción.csv   (respuestas del formulario, descargadas como CSV)
-  │   ├── García López, Ana - Bolonia/
-  │   │   ├── Testimonio.docx | .odt | .pdf | .txt
-  │   │   └── *.jpg / *.png / *.mp4
+  │   ├── Encuesta de satisfacción.csv   (opcional: respuestas del formulario en CSV)
+  │   ├── Braga - Hamza .../             «Destino - Nombre» (también vale «Nombre - Destino»)
+  │   │   ├── ERASMUS.docx | .odt | .rtf | .doc | .pdf | .txt   (uno o varios)
+  │   │   └── *.jpg / *.png / *.mp4 ...  (también dentro de subcarpetas)
+  │   ├── Polonia - Hallar/              si el destino es solo el país, la ciudad se busca en el texto
   │   └── ...
   └── Nuevas/                       ← se ignora (pendiente de revisión)
 
 EXTRACCIÓN
-  - Lee la encuesta (cabeceras flexibles) y la cruza con cada carpeta (columna «Carpeta» o nombre).
-  - Extrae el texto del testimonio (docx, odt, pdf o txt).
+  - Recorre cada carpeta de experiencia (con sus subcarpetas) y descarta fotos duplicadas.
+  - Lee la encuesta si existe (cabeceras flexibles) y la cruza con cada carpeta.
+  - Extrae el texto de todos los documentos (docx, odt, rtf, doc, pdf o txt). El testimonio es
+    el documento con más texto; los demás se publican como documentos complementarios.
+  - Si un documento es tipo formulario («Universidad: ...», «Curso: ...»), aprovecha esos datos.
 
 TRANSFORMACIÓN
   - Anonimiza: solo se publica el nombre del estudiante. Se descartan el correo y la marca
-    temporal de la encuesta, se borran correos y teléfonos del texto y se eliminan los
-    metadatos EXIF de las fotos (incluida la ubicación GPS).
+    temporal de la encuesta; del texto se borran correos, teléfonos, DNI/NIE, cuentas bancarias,
+    perfiles de redes y las líneas de formulario con datos personales (dirección, nacimiento...);
+    de las fotos y vídeos se eliminan los metadatos (incluida la ubicación GPS).
+  - Completa lo que falte sin encuesta: curso (del texto o de la fecha de las fotos), universidad
+    e idioma de las clases (del texto) y temas del tesauro (palabras clave del testimonio).
+    Todo lo deducido se indica en el informe para poder revisarlo.
   - Convierte el testimonio a PDF (LibreOffice), para leerlo en la web sin descargarlo.
   - Normaliza: país y ciudad en español, curso «AAAA-AAAA», duración, idiomas, valoraciones
     «N · Etiqueta», área ISCED-F 2013 a partir de la titulación, temas del tesauro.
@@ -36,12 +44,14 @@ CARGA
   - Recuerda lo ya importado: si se vuelve a ejecutar, solo carga lo nuevo.
 
 Uso:
-  python3 etl_erasmus.py --origen "~/Descargas/Drive Erasmus" --admin TU_EMAIL_ADMIN
+  python3 etl_erasmus.py --origen "~/Downloads/Públicas" --admin TU_EMAIL_ADMIN
   python3 etl_erasmus.py --origen "..." --solo-preparar      (prueba en seco: no toca DSpace)
+  python3 etl_erasmus.py --deshacer --admin TU_EMAIL_ADMIN   (borra lo importado por el ETL)
 """
 import argparse
 import csv
 import getpass
+import hashlib
 import html
 import json
 import os
@@ -63,7 +73,9 @@ sys.path.insert(0, HERE)
 
 DOC_EXT = {'.docx', '.odt', '.doc', '.rtf', '.pdf', '.txt'}
 IMG_EXT = {'.jpg', '.jpeg', '.png', '.webp', '.heic', '.tif', '.tiff'}
-VID_EXT = {'.mp4', '.webm', '.mov', '.m4v'}
+VID_EXT = {'.mp4', '.webm', '.mov', '.m4v', '.avi', '.3gp', '.mkv', '.wmv', '.mpg', '.mpeg', '.flv'}
+VID_WEB = {'.mp4', '.webm', '.m4v'}          # se reproducen en el navegador tal cual
+IGNORAR = {'desktop.ini', 'thumbs.db', '.ds_store'}
 
 COMUNIDAD = 'Experiencias Erasmus'
 
@@ -146,6 +158,18 @@ for _nombre, _alias, _pais, _lat, _lon in [
     for _k in [_nombre] + _alias.split():
         CIUDADES[norm(_k)] = (_nombre, _pais, _lat, _lon)
 
+# Centro aproximado de cada país: se usa cuando no se sabe la ciudad (el informe lo avisa)
+PAIS_COORDS = {
+    'Italia': (42.8, 12.6), 'Portugal': (39.6, -8.0), 'Alemania': (51.1, 10.4), 'Chequia': (49.8, 15.5),
+    'Francia': (46.6, 2.4), 'Polonia': (52.1, 19.4), 'Bélgica': (50.6, 4.6), 'Austria': (47.6, 14.1),
+    'Países Bajos': (52.2, 5.5), 'Dinamarca': (55.9, 10.0), 'Suecia': (62.0, 15.0), 'Finlandia': (64.0, 26.0),
+    'Noruega': (61.5, 9.0), 'Irlanda': (53.2, -8.0), 'Hungría': (47.1, 19.4), 'Eslovaquia': (48.7, 19.5),
+    'Eslovenia': (46.1, 14.8), 'Croacia': (45.1, 15.2), 'Grecia': (39.1, 22.0), 'Estonia': (58.6, 25.0),
+    'Letonia': (56.9, 24.6), 'Lituania': (55.3, 23.9), 'Rumanía': (45.9, 24.9), 'Bulgaria': (42.7, 25.3),
+    'Turquía': (39.0, 35.2), 'Malta': (35.9, 14.4), 'Islandia': (64.9, -18.6), 'Luxemburgo': (49.8, 6.1),
+    'Suiza': (46.8, 8.2), 'Chipre': (35.1, 33.2), 'Reino Unido': (54.0, -2.5),
+}
+
 IDIOMAS = {
     'ingles': 'Inglés', 'english': 'Inglés', 'italiano': 'Italiano', 'italian': 'Italiano', 'frances': 'Francés',
     'french': 'Francés', 'aleman': 'Alemán', 'german': 'Alemán', 'portugues': 'Portugués', 'portuguese': 'Portugués',
@@ -184,6 +208,45 @@ ISCED = [
     (r'agronom|agricola|forestal', 'Agricultura y ganadería'),
     (r'deporte|actividad fisica', 'Servicios personales'),
 ]
+
+
+# Palabras clave del testimonio → tema del tesauro (solo cuando la encuesta no trae temas)
+TEMAS_CLAVE = [
+    ('Asignaturas y convalidaciones', r'convalid|asignatura'),
+    ('Profesorado y docencia', r'profesor'),
+    ('Exámenes y evaluación', r'examen|evaluacion continua'),
+    ('Instalaciones y biblioteca', r'biblioteca|laboratorio|instalaciones'),
+    ('Prácticas en empresa', r'practicas en (una |la )?empresa'),
+    ('Residencia universitaria', r'residencia'),
+    ('Piso compartido', r'piso compartido|compart\w+ (un |el )?piso|companer[oa]s de piso'),
+    ('Búsqueda de alojamiento', r'(buscar|busque|encontrar|encontre|busqueda de) (un |una )?(piso|alojamiento|habitacion|casa)'),
+    ('Coste de vida', r'\bcaro\b|\bcara\b|\bbarat[oa]\b|precios?\b|coste de vida|al mes\b'),
+    ('Transporte', r'autobus|tranvia|\bmetro\b|bicicleta|transporte'),
+    ('Comida y gastronomía', r'comida|gastronom|cocina|restaurante'),
+    ('Clima', r'\bclima|lluvi|llueve|\bfrio\b|nieve|\bcalor\b'),
+    ('Seguridad', r'seguridad|\bsegura\b|insegur'),
+    ('Viajes y excursiones', r'\bviaj|excursion'),
+    ('Vida nocturna', r'fiesta|vida nocturna|discoteca|\bbares\b'),
+    ('Cultura y museos', r'museo|cultura'),
+    ('Deporte', r'deporte|gimnasio|futbol|baloncesto'),
+    ('Naturaleza', r'naturaleza|montana|\blagos?\b|playa|senderismo'),
+    ('ESN y asociaciones de estudiantes', r'\besn\b|erasmus student network|asociacion de estudiantes'),
+    ('Aprendizaje del idioma local', r'(aprend\w*|curso de|clases de) (el |un poco de )?(idioma|polaco|portugues|italiano|aleman|frances|bulgaro|checo|neerlandes|holandes|sueco|danes|finlandes|griego|turco|hungaro|rumano|croata)'),
+    ('Compañeros internacionales', r'internacional|de todo el mundo|otros paises|muchos paises'),
+    ('Relación con estudiantes locales', r'estudiantes locales|gente local|gente de alli'),
+    ('Beca y financiación', r'\bbeca|financiacion'),
+    ('Acuerdo de aprendizaje (Learning Agreement)', r'learning agreement|acuerdo de aprendizaje'),
+    ('Seguro médico', r'seguro medico|tarjeta sanitaria'),
+    ('Documentación y empadronamiento', r'empadron|papeleo|tramites'),
+]
+
+# Claves de formulario con datos personales: esas líneas no se publican
+CLAVES_SENSIBLES = ('dni', 'nie', 'pasaporte', 'correo', 'email', 'e mail', 'telefono', 'movil', 'direccion',
+                    'domicilio', 'nacimiento', 'iban', 'cuenta bancaria', 'firma', 'nif', 'codigo postal')
+
+# Palabras de un título genérico («EXPERIENCIA ERASMUS», «Experiencia Hallar (Polonia)»...)
+TITULO_GENERICO = {'experiencia', 'experiencias', 'erasmus', 'testimonio', 'mi', 'de', 'del', 'la', 'el', 'en',
+                   'outgoing', 'outcoming', 'informe', 'estancia', 'relato', 'y', 'plus', 'curso', 'final', 'resumen'}
 
 
 def cargar_temas():
@@ -225,6 +288,8 @@ def campo(fila, *claves):
     return ''
 
 
+IBAN_RE = re.compile(r'\b[A-Z]{2}\d{2}(?:[\s-]?[\dA-Z]{4}){3,7}\b')
+DNI_RE = re.compile(r'\b(?:\d{8}|[XYZ]\d{7})[\s-]?[A-Z]\b')
 EMAIL_RE = re.compile(r'[\w.+-]+@[\w-]+(\.[\w-]+)+')
 TEL_RE = re.compile(r'(?<![\w])(?:\+\d{2}[\s.-]?)?(?:\d[\s.-]?){8}\d(?!\d)')
 URL_PERSONAL_RE = re.compile(r'(?:instagram|facebook|tiktok|twitter|x)\.com/[\w.]+|@[\w.]{3,}', re.I)
@@ -232,7 +297,8 @@ URL_PERSONAL_RE = re.compile(r'(?:instagram|facebook|tiktok|twitter|x)\.com/[\w.
 
 def anonimizar(texto):
     n = 0
-    for rx, sust in ((EMAIL_RE, '[correo eliminado]'), (TEL_RE, '[teléfono eliminado]'),
+    for rx, sust in ((IBAN_RE, '[cuenta eliminada]'), (DNI_RE, '[documento eliminado]'),
+                     (EMAIL_RE, '[correo eliminado]'), (TEL_RE, '[teléfono eliminado]'),
                      (URL_PERSONAL_RE, '[perfil eliminado]')):
         texto, k = rx.subn(sust, texto)
         n += k
@@ -291,12 +357,16 @@ def normalizar_idiomas(valor, aviso):
 
 
 def nota(valor, tabla, nombre, aviso):
-    m = re.search(r'[1-5]', valor or '')
+    """«4», «4 · Muy buena», «4/5», «8/10» u «8» (sobre 10) → etiqueta de 1 a 5."""
+    m = re.search(r'(\d+(?:[.,]\d+)?)\s*(?:/\s*(10|5))?', valor or '')
     if not m:
         if valor:
             aviso.add(f'{nombre} no válida: «{valor}»')
         return ''
-    return tabla[int(m.group(0))]
+    x = float(m.group(1).replace(',', '.'))
+    escala = int(m.group(2) or (10 if x > 5 else 5))
+    n = round(x / 2) if escala == 10 else round(x)
+    return tabla[min(5, max(1, n))]
 
 
 def normalizar_si_no(valor):
@@ -550,71 +620,400 @@ def extraer(publicas):
     return registros, len(filas)
 
 
+# ---------------------------------------------------------------- análisis de carpetas y textos
+def ficheros_de(ruta):
+    """Todos los ficheros de la carpeta de una experiencia, también en subcarpetas."""
+    out = []
+    for raiz, dirs, fs in os.walk(ruta):
+        dirs[:] = sorted(d for d in dirs if not d.startswith('.') and not d.startswith('__MACOSX'))
+        for f in sorted(fs):
+            if f.startswith('.') or f.startswith('~$') or f.lower() in IGNORAR:
+                continue
+            out.append(os.path.join(raiz, f))
+    return out
+
+
+def huella(ruta):
+    h = hashlib.md5()
+    with open(ruta, 'rb') as f:
+        for bloque in iter(lambda: f.read(1 << 20), b''):
+            h.update(bloque)
+    return h.hexdigest()
+
+
+def tipo_lugar(texto):
+    """'ciudad', 'pais' o None. Acepta «Braga (Portugal)»."""
+    k = norm(re.sub(r'\(.*?\)', '', texto or ''))
+    if k in CIUDADES:
+        return 'ciudad'
+    if k in PAISES:
+        return 'pais'
+    return None
+
+
+def partes_carpeta(carpeta, aviso):
+    """«Braga - Hamza Harrouch» / «García López, Ana - Bolonia» / «Polonia - Hallar» → (destino, nombre)."""
+    partes = [p.strip() for p in re.split(r'\s+[-–—]\s+', carpeta) if p.strip()]
+    if len(partes) == 1:
+        partes = [p.strip() for p in re.split(r'\s*[-–—_]\s*', carpeta) if p.strip()]
+    lugar = next((p for p in partes if tipo_lugar(p)), None)
+    if lugar is None:
+        lugar = partes[0] if len(partes) > 1 else ''
+        if lugar:
+            aviso.add(f'destino «{lugar}» tomado del nombre de la carpeta (no está en la tabla de ciudades)')
+    nombre = ' '.join(p for p in partes if p is not lugar)
+    return lugar, nombre
+
+
+PAR_RE = re.compile(r'^\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ][^:]{1,48}?)\s*:\s*(.+)$')
+
+
+def analizar_doc(ruta, aviso):
+    """Texto de un documento, sus pares «Clave: valor» (si es tipo formulario) y sus líneas con datos personales."""
+    try:
+        parrafos = extraer_texto(ruta)
+    except Exception as e:  # noqa: BLE001
+        aviso.add(f'no se pudo leer {os.path.basename(ruta)}: {e}')
+        parrafos = []
+    pares, sensibles = [], set()
+    for i, p in enumerate(parrafos):
+        m = PAR_RE.match(p)
+        # Solo etiquetas cortas tipo formulario («Universidad de destino: ...»), no frases con dos puntos
+        if not m or len(m.group(2)) > 200 or len(m.group(1).split()) > 5:
+            continue
+        clave = norm(m.group(1))
+        if any(re.search(r'\b' + s + r'\b', clave) for s in CLAVES_SENSIBLES):
+            sensibles.add(i)
+        else:
+            pares.append([i, m.group(1).strip(), m.group(2).strip()])
+    return {'ruta': ruta, 'parrafos': parrafos, 'pares': pares, 'sensibles': sensibles,
+            'palabras': sum(len(p.split()) for p in parrafos)}
+
+
+class Datos:
+    """Dato de la encuesta y, si no está, de los documentos tipo formulario."""
+
+    def __init__(self, encuesta, docs):
+        self.enc = encuesta
+        self.docs = docs
+        self.usados = set()  # (ruta, índice de párrafo) ya convertidos en metadatos
+
+    def get(self, *claves, exacta=False):
+        v = campo(self.enc, *claves)
+        if v:
+            return v
+        for clave in claves:
+            for d in self.docs:
+                for i, k, valor in d['pares']:
+                    nk = norm(k)
+                    if (nk == norm(clave)) if exacta else (norm(clave) in nk):
+                        self.usados.add((d['ruta'], i))
+                        return valor
+        return ''
+
+
+def ciudad_en_texto(texto, pais):
+    """Ciudad (de la tabla) más mencionada en el texto, del país indicado si se conoce."""
+    t = ' ' + norm(texto) + ' '
+    cuenta = {}
+    for k, (nombre, p, _lat, _lon) in CIUDADES.items():
+        if pais and norm(p) != norm(pais):
+            continue
+        n = len(re.findall(r'(?<![a-z])' + re.escape(k) + r'(?![a-z])', t))
+        if n:
+            cuenta[nombre] = cuenta.get(nombre, 0) + n
+    return max(cuenta, key=cuenta.get) if cuenta else None
+
+
+CURSO_TXT_RE = re.compile(r'(?<!\d)(20[0-3]\d)\s*[/\-–]\s*(20[0-3]\d|[0-3]\d)(?!\d)')
+FECHA_NOMBRE_RE = re.compile(r'(?<!\d)(20[0-3]\d)[-_]?(0[1-9]|1[0-2])[-_]?([0-2]\d|3[01])(?!\d)')
+
+
+def curso_en_texto(texto):
+    for m in CURSO_TXT_RE.finditer(texto or ''):
+        a, b = int(m.group(1)), int(m.group(2))
+        b += 2000 if b < 100 else 0
+        if b == a + 1:
+            return f'{a}-{b}'
+    return ''
+
+
+def fecha_foto(ruta):
+    """(año, mes) de una foto: EXIF (antes de borrarlo) o nombre tipo IMG_20171027_...."""
+    try:
+        from PIL import Image
+        with Image.open(ruta) as im:
+            exif = im.getexif()
+            v = exif.get_ifd(0x8769).get(36867) or exif.get(306)
+            m = re.match(r'(\d{4}):(\d{2})', str(v or ''))
+            if m and 2000 < int(m.group(1)) < 2100:
+                return int(m.group(1)), int(m.group(2))
+    except Exception:  # noqa: BLE001
+        pass
+    m = FECHA_NOMBRE_RE.search(os.path.basename(ruta))
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def curso_por_fotos(fotos):
+    cursos = []
+    for f in fotos:
+        fecha = fecha_foto(f)
+        if fecha:
+            a, mes = fecha
+            cursos.append(f'{a}-{a + 1}' if mes >= 8 else f'{a - 1}-{a}')
+    return max(set(cursos), key=cursos.count) if cursos else ''
+
+
+UNI_RE = re.compile(
+    r"\b((?:Universi(?:dad|dade|ty|tà|ta|tat|tät|té|te|teit|tet|tatea|tas)|Uniwersytet|Univerzita|Politecnico|"
+    r"Politechnika|Hochschule|Haute [EÉ]cole)"
+    r"(?:\s+(?:[A-ZÁÉÍÓÚÀ-Ý][\w'’.\-]*|de|del|do|da|dos|das|di|degli|della|delle|of|du|des|der|zu|in|im|e|i|w|we|y|and)){1,7})")
+
+
+def universidad_en_texto(texto):
+    for m in UNI_RE.finditer(texto or ''):
+        u = re.sub(r'(\s+(de|del|do|da|di|of|du|des|der|y|and|e|i|w|in|im|zu))+$', '', m.group(1)).strip(' .,')
+        if 'granada' not in norm(u) and len(u.split()) >= 2:
+            return u
+    return ''
+
+
+IDIOMA_CLASES_RE = re.compile(r'(?:clases|asignaturas|docencia|cursos|lecciones)\W+(?:\w+\W+){0,5}?en '
+                              r'(ingles|frances|aleman|italiano|portugues|polaco|checo|neerlandes|holandes|'
+                              r'bulgaro|griego|turco|sueco|danes|hungaro|rumano|croata|espanol|castellano)')
+
+
+def idiomas_en_texto(texto):
+    return list(dict.fromkeys(IDIOMAS[m] for m in IDIOMA_CLASES_RE.findall(norm(texto)) if m in IDIOMAS))
+
+
+def temas_en_texto(texto, maximo=6):
+    t = norm(texto)
+    cuentas = [(len(re.findall(rx, t)), tema) for tema, rx in TEMAS_CLAVE]
+    elegidos = [tema for n, tema in sorted(cuentas, key=lambda x: -x[0]) if n > 0][:maximo]
+    return [TEMAS[norm(e)] for e in elegidos if norm(e) in TEMAS]
+
+
+def titulo_de(parrafos, nombre, ciudad, pais):
+    """(título, resto). Descarta títulos genéricos como «EXPERIENCIA ERASMUS» o el propio nombre."""
+    if not parrafos:
+        return '', parrafos
+    t = parrafos[0]
+    if len(t) > 140 or t.rstrip().endswith('.') or PAR_RE.match(t):
+        return '', parrafos
+    palabras = set(re.findall(r'\w+', norm(t)))
+    conocidas = TITULO_GENERICO | set(norm(nombre).split()) | set(norm(ciudad).split()) | set(norm(pais).split())
+    if palabras <= conocidas or re.fullmatch(r'[\d\W]*', t):
+        return '', parrafos[1:]
+    if t.isupper():
+        t = t[0] + t[1:].lower()
+        for lugar in (ciudad, pais):
+            if lugar:
+                t = re.sub(re.escape(norm(lugar)), lugar, t, flags=re.I) if norm(lugar) == lugar.lower() else \
+                    re.sub(re.escape(lugar.lower()), lugar, t)
+    return t, parrafos[1:]
+
+
+def ffmpeg():
+    return shutil.which('ffmpeg')
+
+
+def preparar_video(origen, carpeta, aviso):
+    """Vídeo listo para el navegador y sin metadatos (la ubicación GPS va en los metadatos del vídeo).
+    Los formatos que el navegador no reproduce o los vídeos muy grandes se convierten a MP4 (H.264)."""
+    base = nombre_seguro(os.path.splitext(os.path.basename(origen))[0])
+    ext = os.path.splitext(origen)[1].lower()
+    if not ffmpeg():
+        destino = os.path.join(carpeta, base + ext)
+        shutil.copy2(origen, destino)
+        aviso.add('ffmpeg no instalado: vídeo copiado sin quitar sus metadatos (sudo apt install ffmpeg)')
+        if ext not in VID_WEB:
+            aviso.add(f'el vídeo {os.path.basename(origen)} puede no reproducirse en el navegador ({ext})')
+        return destino
+    destino = os.path.join(carpeta, base + '.mp4')
+    grande = os.path.getsize(origen) > 80 * 1024 * 1024
+    if ext in VID_WEB and not grande:
+        cmd = ['ffmpeg', '-y', '-v', 'error', '-i', origen, '-map_metadata', '-1', '-c', 'copy',
+               '-movflags', '+faststart', destino]
+    else:
+        cmd = ['ffmpeg', '-y', '-v', 'error', '-i', origen, '-map_metadata', '-1', '-c:v', 'libx264',
+               '-preset', 'veryfast', '-crf', '26', '-vf', "scale='min(1280,iw)':-2", '-pix_fmt', 'yuv420p',
+               '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', destino]
+        aviso.add(f'vídeo {os.path.basename(origen)} convertido a MP4 para el navegador')
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
+    if r.returncode != 0 or not os.path.exists(destino):
+        aviso.add(f'no se pudo procesar el vídeo {os.path.basename(origen)}: {r.stderr.strip()[:200]}')
+        return None
+    return destino
+
+
+def documento_pdf(info, meta, carpeta, nombre_pdf, aviso):
+    """PDF publicable de un documento. Si tenía datos personales, se genera desde el texto ya limpio."""
+    limpios, n = [], len(info['sensibles'])
+    for i, p in enumerate(info['parrafos']):
+        if i in info['sensibles']:
+            continue
+        p2, k = anonimizar(p)
+        n += k
+        limpios.append(p2)
+    ruta = info['ruta']
+    if n or ruta.lower().endswith('.txt'):
+        return pdf_anonimizado(meta, limpios, carpeta, nombre_pdf), n
+    pdf = os.path.join(carpeta, nombre_pdf)
+    if ruta.lower().endswith('.pdf'):
+        shutil.copy2(ruta, pdf)
+    else:
+        os.replace(a_pdf(ruta, carpeta), pdf)
+    return pdf, 0
+
+
 # =============================================================================
 #  TRANSFORMACIÓN
 # =============================================================================
 def transformar(reg, trabajo, args):
     aviso = Aviso()
     enc = reg['encuesta']
-    ficheros = []
-    if reg['ruta']:
-        for f in sorted(os.listdir(reg['ruta'])):
-            p = os.path.join(reg['ruta'], f)
-            if os.path.isfile(p) and not f.startswith('.') and not f.startswith('~$'):
-                ficheros.append(p)
+    ficheros = ficheros_de(reg['ruta']) if reg['ruta'] else []
+
+    # --- Ficheros: documentos, fotos (sin duplicados) y vídeos
     docs = [f for f in ficheros if os.path.splitext(f)[1].lower() in DOC_EXT]
-    fotos = [f for f in ficheros if os.path.splitext(f)[1].lower() in IMG_EXT]
+    fotos, vistas = [], set()
+    # Los originales antes que sus copias («foto - copia.jpg», «foto (1).jpg»), para descartar las copias
+    candidatas = sorted((f for f in ficheros if os.path.splitext(f)[1].lower() in IMG_EXT),
+                        key=lambda f: (bool(re.search(r'copia|copy|\(\d+\)', os.path.basename(f), re.I)), f))
+    for f in candidatas:
+        h = huella(f)
+        if h in vistas:
+            aviso.add(f'foto duplicada descartada: {os.path.basename(f)}')
+            continue
+        vistas.add(h)
+        fotos.append(f)
     videos = [f for f in ficheros if os.path.splitext(f)[1].lower() in VID_EXT]
+    otros = [f for f in ficheros if f not in docs and f not in videos
+             and os.path.splitext(f)[1].lower() not in IMG_EXT]
+    for f in otros:
+        aviso.add(f'fichero no importado (formato no admitido): {os.path.basename(f)}')
+
+    # --- Documentos: el testimonio es el que tiene más texto (mejor si su nombre lo indica)
+    infos = [analizar_doc(d, aviso) for d in docs]
+    infos = [i for i in infos if i['palabras'] > 0] + [i for i in infos if i['palabras'] == 0]
     testimonio = None
-    if docs:
-        testimonio = sorted(docs, key=lambda d: ('testimonio' not in norm(os.path.basename(d)), -os.path.getsize(d)))[0]
+    if infos:
+        testimonio = max(infos, key=lambda i: i['palabras'] * (
+            1.5 if re.search(r'experien|testimon|relato|erasmus', norm(os.path.basename(i['ruta']))) else 1))
+        if testimonio['palabras'] == 0:
+            testimonio = None
+    datos = Datos(enc, infos)
+    texto_total = '\n'.join(p for i in infos for p in i['parrafos'])
 
     # --- Nombre (lo único personal que se publica)
-    nombre = campo(enc, 'nombre y apellidos', 'nombre')
-    if not nombre and reg['carpeta']:
-        nombre = reg['carpeta'].split(' - ')[0]
+    lugar_carpeta, nombre_carpeta = partes_carpeta(reg['carpeta'], aviso) if reg['carpeta'] else ('', '')
+    nombre = datos.get('nombre y apellidos', 'nombre completo') or \
+        datos.get('nombre', 'alumno', 'alumna', 'estudiante', 'nombre del alumno', 'nombre del estudiante',
+                  exacta=True) or nombre_carpeta
     autor = formato_nombre(nombre)
+    if not autor:
+        aviso.add('sin nombre del estudiante')
 
-    # --- Destino
-    ciudad = campo(enc, 'ciudad')
-    pais = campo(enc, 'pais', 'país')
-    if not ciudad and reg['carpeta'] and ' - ' in reg['carpeta']:
-        ciudad = reg['carpeta'].rsplit(' - ', 1)[1]
-    ciudad_es, pais_tabla, lat, lon = geolocalizar(ciudad, pais, args.geocodificar, args.cache_geo, aviso)
-    pais_es = PAISES.get(norm(pais), pais.strip()) if pais else pais_tabla
+    # --- Destino: encuesta / formulario → carpeta → texto del testimonio
+    ciudad = datos.get('ciudad')
+    pais = datos.get('pais', 'país')
+    if not ciudad and lugar_carpeta:
+        m = re.search(r'\((.*?)\)', lugar_carpeta)
+        if m and not pais:
+            pais = m.group(1)
+        lugar = re.sub(r'\s*\(.*?\)', '', lugar_carpeta).strip()
+        if tipo_lugar(lugar) == 'pais':
+            pais = pais or lugar
+        else:
+            ciudad = lugar
+    pais_norm = PAISES.get(norm(pais), pais.strip()) if pais else ''
+    if not ciudad:
+        ciudad = ciudad_en_texto(texto_total, pais_norm) or ''
+        if ciudad:
+            aviso.add(f'ciudad deducida del texto: {ciudad} (revísala)')
+    if ciudad:
+        ciudad_es, pais_tabla, lat, lon = geolocalizar(ciudad, pais_norm, args.geocodificar, args.cache_geo, aviso)
+    else:
+        ciudad_es, pais_tabla, lat, lon = '', '', None, None
+    pais_es = pais_norm or pais_tabla
     if pais and norm(pais) not in PAISES:
         aviso.add(f'país no reconocido: «{pais}»')
     if pais_tabla and pais_es and norm(pais_tabla) != norm(pais_es):
         aviso.add(f'la ciudad {ciudad_es} está en {pais_tabla}, no en {pais_es}: se usa {pais_tabla}')
         pais_es = pais_tabla
-    if not ciudad_es or not pais_es:
-        return None, aviso + ['FALTA el destino (ciudad y país): no se puede importar']
+    if not pais_es:
+        return None, aviso + ['FALTA el destino (ciudad o país): no se puede importar']
+    if not ciudad_es:
+        aviso.add(f'ciudad desconocida: la experiencia se sitúa en el centro de {pais_es} (corrígelo en DSpace)')
+        if pais_es in PAIS_COORDS:
+            lat, lon = PAIS_COORDS[pais_es]
+    destino = f'{ciudad_es}, {pais_es}' if ciudad_es else pais_es
+    lugar_txt = ciudad_es or pais_es
 
-    curso = normalizar_curso(campo(enc, 'curso'), aviso)
-    titulacion = campo(enc, 'titulacion', 'titulación', 'grado')
-    universidad = campo(enc, 'universidad')
+    # --- Curso, universidad, titulación e idioma (encuesta/formulario, si no del texto o de las fotos)
+    curso = normalizar_curso(datos.get('curso', 'año académico', 'ano academico'), aviso)
+    if not curso:
+        curso = curso_en_texto(texto_total)
+        if not curso:
+            curso = curso_por_fotos(fotos)
+            if curso:
+                aviso.add(f'curso deducido de la fecha de las fotos: {curso}')
+    universidad = datos.get('universidad de destino', 'universidad', 'university', 'institucion de destino')
+    if not universidad:
+        universidad = universidad_en_texto(texto_total)
+        if universidad:
+            aviso.add(f'universidad deducida del texto: «{universidad}» (revísala)')
+    titulacion = datos.get('titulacion', 'titulación', 'estudios', 'grado en')
+    idiomas = normalizar_idiomas(datos.get('idioma'), aviso)
+    if not idiomas:
+        idiomas = idiomas_en_texto(texto_total)
+        if idiomas:
+            aviso.add(f'idioma de las clases deducido del texto: {", ".join(idiomas)}')
 
-    # --- Testimonio
+    # Resto de campos (se leen ya para quitar sus líneas de formulario del texto del testimonio)
+    campos = {
+        'codigo': datos.get('codigo erasmus', 'código erasmus'),
+        'duracion': normalizar_duracion(datos.get('duracion', 'duración', 'periodo', 'cuatrimestre')),
+        'global': nota(datos.get('valoracion global', 'global'), VALORACION, 'valoración global', aviso),
+        'calidadvida': nota(datos.get('calidad de vida'), VALORACION, 'calidad de vida', aviso),
+        'ambiente': nota(datos.get('ambiente'), VALORACION, 'ambiente', aviso),
+        'coste': nota(datos.get('coste de vida'), COSTE, 'coste de vida', aviso),
+        'dificultad': nota(datos.get('exigencia', 'dificultad'), DIFICULTAD, 'dificultad', aviso),
+        'recomendaria': normalizar_si_no(datos.get('recomendar', 'recomendarias', 'recomiendas')),
+        'gasto': re.sub(r'\D', '', datos.get('gasto'))[:5],
+        'area': datos.get('area de estudios'),
+        'consejos': anonimizar(datos.get('consejo'))[0],
+        'temas': datos.get('temas'),
+    }
+
+    # --- Testimonio: título, cuerpo sin líneas de formulario ni datos personales
     parrafos = []
+    n_datos = 0
     if testimonio:
-        try:
-            parrafos = extraer_texto(testimonio)
-        except Exception as e:  # noqa: BLE001
-            aviso.add(f'no se pudo leer {os.path.basename(testimonio)}: {e}')
-    titulo = ''
-    if parrafos and len(parrafos[0]) <= 140 and not parrafos[0].endswith('.'):
-        titulo, parrafos = parrafos[0], parrafos[1:]
-    texto_limpio, n_datos = [], 0
+        for i, p in enumerate(testimonio['parrafos']):
+            if i in testimonio['sensibles']:
+                n_datos += 1
+            elif (testimonio['ruta'], i) not in datos.usados:
+                parrafos.append(p)
+    titulo, parrafos = titulo_de(parrafos, nombre, lugar_txt, pais_es)
+    texto_limpio = []
     for p in parrafos:
         p2, n = anonimizar(p)
         n_datos += n
         texto_limpio.append(p2)
     if n_datos:
         aviso.add(f'anonimizado: {n_datos} dato(s) personal(es) eliminados del testimonio')
-    consejos, n2 = anonimizar(campo(enc, 'consejo'))
+    consejos = campos['consejos']
     if not titulo:
         tipo = 'Mi Erasmus en' if testimonio else 'Encuesta de satisfacción:'
-        titulo = f'{tipo} {ciudad_es}' + (f' ({curso})' if curso else '')
+        titulo = f'{tipo} {lugar_txt}' + (f' ({curso})' if curso else '')
+
+    temas = normalizar_temas(campos['temas'], aviso)
+    if not temas and texto_limpio:
+        temas = temas_en_texto('\n'.join(texto_limpio))
+        if temas:
+            aviso.add('temas asignados a partir del texto: ' + ', '.join(temas))
 
     tipos = []
     if testimonio:
@@ -630,73 +1029,76 @@ def transformar(reg, trabajo, args):
         'dc': [
             ('title', None, titulo),
             ('contributor', 'author', autor),
-            ('coverage', 'spatial', f'{ciudad_es}, {pais_es}'),
+            ('coverage', 'spatial', destino),
             ('coverage', 'temporal', curso),
             ('date', 'issued', curso[-4:] if curso else str(datetime.now().year)),
             ('description', 'abstract', '\n\n'.join(texto_limpio)),
             ('description', None, consejos),
-            ('subject', 'classification', campo(enc, 'area de estudios') or area_isced(titulacion)),
+            ('subject', 'classification', campos['area'] or area_isced(titulacion)),
             ('language', 'iso', 'es'),
             ('rights', None, 'Acceso restringido a estudiantes y personal del centro. '
                              'Publicado con el consentimiento del estudiante.'),
         ] + [('type', None, t) for t in tipos]
-          + [('subject', None, t) for t in normalizar_temas(campo(enc, 'temas'), aviso)],
+          + [('subject', None, t) for t in temas],
         'dcterms': [('spatial', None, f'POINT({lon} {lat})')] if lat is not None else [],
         'erasmus': [
             ('universidad', None, universidad),
-            ('codigo', None, campo(enc, 'codigo erasmus', 'código')),
+            ('codigo', None, campos['codigo']),
             ('titulacion', None, titulacion),
-            ('duracion', None, normalizar_duracion(campo(enc, 'duracion', 'duración'))),
-            ('valoracion', None, nota(campo(enc, 'valoracion global', 'global'), VALORACION, 'valoración global', aviso)),
-            ('valoracion', 'calidadvida', nota(campo(enc, 'calidad de vida'), VALORACION, 'calidad de vida', aviso)),
-            ('valoracion', 'ambiente', nota(campo(enc, 'ambiente'), VALORACION, 'ambiente', aviso)),
-            ('valoracion', 'coste', nota(campo(enc, 'coste de vida'), COSTE, 'coste de vida', aviso)),
-            ('valoracion', 'dificultad', nota(campo(enc, 'exigencia', 'dificultad'), DIFICULTAD, 'dificultad', aviso)),
-            ('recomendaria', None, normalizar_si_no(campo(enc, 'recomendar'))),
-            ('costemensual', None, re.sub(r'\D', '', campo(enc, 'gasto'))[:5]),
-        ] + [('idioma', None, i) for i in normalizar_idiomas(campo(enc, 'idioma'), aviso)],
+            ('duracion', None, campos['duracion']),
+            ('valoracion', None, campos['global']),
+            ('valoracion', 'calidadvida', campos['calidadvida']),
+            ('valoracion', 'ambiente', campos['ambiente']),
+            ('valoracion', 'coste', campos['coste']),
+            ('valoracion', 'dificultad', campos['dificultad']),
+            ('recomendaria', None, campos['recomendaria']),
+            ('costemensual', None, campos['gasto']),
+        ] + [('idioma', None, i) for i in idiomas],
     }
     for schema in md:
         md[schema] = [(e, q, v) for e, q, v in md[schema] if v]
 
-    # --- Ficheros: fotos primero (la primera da la miniatura), luego testimonio y vídeos
-    carpeta_trabajo = os.path.join(trabajo, nombre_seguro(reg['carpeta'] or f'encuesta_{ciudad_es}_{curso}'))
+    # --- Ficheros: fotos primero (la primera da la miniatura), luego testimonio, documentos y vídeos
+    carpeta_trabajo = os.path.join(trabajo, nombre_seguro(reg['carpeta'] or f'encuesta_{lugar_txt}_{curso}'))
     os.makedirs(carpeta_trabajo, exist_ok=True)
     contenidos = []
     for i, f in enumerate(fotos, 1):
-        destino = os.path.join(carpeta_trabajo, f'foto_{i:02d}_{nombre_seguro(ciudad_es)}.jpg')
-        limpia = limpiar_foto(f, destino, aviso)
+        destino_foto = os.path.join(carpeta_trabajo, f'foto_{i:02d}_{nombre_seguro(lugar_txt)}.jpg')
+        limpia = limpiar_foto(f, destino_foto, aviso)
         if limpia:
-            contenidos.append((limpia, f'Fotografía {i} de la estancia en {ciudad_es}', i == 1))
+            contenidos.append((limpia, f'Fotografía {i} de la estancia en {lugar_txt}', not contenidos))
+    meta_pdf = {'titulo': titulo, 'autor': autor, 'destino': destino, 'universidad': universidad, 'curso': curso}
+    apellido = nombre_seguro(autor.split(',')[0]) if autor else 'estudiante'
     if testimonio:
-        nombre_pdf = f'Testimonio_{nombre_seguro(ciudad_es)}_{nombre_seguro(autor.split(",")[0])}.pdf'
-        meta_pdf = {'titulo': titulo, 'autor': autor, 'destino': f'{ciudad_es}, {pais_es}',
-                    'universidad': universidad, 'curso': curso}
+        nombre_pdf = f'Testimonio_{nombre_seguro(lugar_txt)}_{apellido}.pdf'
         try:
             if n_datos:
                 pdf = pdf_anonimizado(meta_pdf, texto_limpio, carpeta_trabajo, nombre_pdf)
-            elif testimonio.lower().endswith('.pdf'):
-                pdf = os.path.join(carpeta_trabajo, nombre_pdf)
-                shutil.copy2(testimonio, pdf)
             else:
-                pdf_tmp = a_pdf(testimonio, carpeta_trabajo)
-                pdf = os.path.join(carpeta_trabajo, nombre_pdf)
-                os.replace(pdf_tmp, pdf)
-            contenidos.append((pdf, 'Testimonio completo (PDF)', not fotos))
+                pdf, _ = documento_pdf(testimonio, meta_pdf, carpeta_trabajo, nombre_pdf, aviso)
+            contenidos.append((pdf, 'Testimonio completo (PDF)', not contenidos))
         except Exception as e:  # noqa: BLE001
             aviso.add(f'no se pudo generar el PDF del testimonio: {e}')
+    for k, info in enumerate([i for i in infos if i is not testimonio], 1):
+        base = os.path.splitext(os.path.basename(info['ruta']))[0]
+        nombre_pdf = f'Documento_{k}_{nombre_seguro(lugar_txt)}_{apellido}.pdf'
+        try:
+            pdf, n = documento_pdf(info, {**meta_pdf, 'titulo': f'{titulo} · documento complementario'},
+                                   carpeta_trabajo, nombre_pdf, aviso)
+            contenidos.append((pdf, f'Documento complementario ({base})', False))
+            if n:
+                aviso.add(f'anonimizado: {n} dato(s) personal(es) eliminados de {os.path.basename(info["ruta"])}')
+        except Exception as e:  # noqa: BLE001
+            aviso.add(f'no se pudo convertir {os.path.basename(info["ruta"])}: {e}')
     for f in videos:
-        destino = os.path.join(carpeta_trabajo, nombre_seguro(os.path.basename(f)))
-        shutil.copy2(f, destino)
-        contenidos.append((destino, f'Vídeo de la estancia en {ciudad_es}', False))
-    for d in docs:
-        if d != testimonio:
-            aviso.add(f'documento adicional no importado: {os.path.basename(d)}')
+        v = preparar_video(f, carpeta_trabajo, aviso)
+        if v:
+            contenidos.append((v, f'Vídeo de la estancia en {lugar_txt}', False))
 
     return {
         'clave': norm(reg['carpeta'] or f'encuesta|{nombre}|{ciudad}|{curso}'),
         'carpeta': reg['carpeta'] or '(solo encuesta)',
-        'titulo': titulo, 'autor': autor, 'pais': pais_es, 'destino': f'{ciudad_es}, {pais_es}',
+        'titulo': titulo, 'autor': autor, 'pais': pais_es, 'destino': destino,
         'metadatos': md, 'ficheros': contenidos,
     }, aviso
 
@@ -728,6 +1130,42 @@ def escribir_saf(exp, dir_item, handle_coleccion):
             f.write(handle_coleccion + '\n')
 
 
+def deshacer(args, estado_path):
+    """Borra de DSpace todas las experiencias que importó el ETL (según sus mapfiles) y las
+    colecciones de país que se queden vacías. Útil para quitar los datos de prueba."""
+    import glob
+    mapfiles = sorted(glob.glob(os.path.join(args.salida, 'mapfile-*')))
+    mapfiles = [m for m in mapfiles if not m.endswith('.deshecho')]
+    if not mapfiles:
+        raise SystemExit(f'No hay importaciones que deshacer en {args.salida} (no hay ficheros mapfile-*).')
+    if not args.admin:
+        raise SystemExit('Falta --admin')
+    n = sum(1 for m in mapfiles for linea in open(m, encoding='utf-8') if linea.strip())
+    print(f'Se van a BORRAR de DSpace {n} experiencias importadas por el ETL ({len(mapfiles)} importación/es),')
+    print('y después las colecciones de país que se queden sin experiencias.')
+    print('Las experiencias enviadas con el formulario no se tocan.')
+    if input('Escribe BORRAR para continuar: ').strip() != 'BORRAR':
+        raise SystemExit('Cancelado: no se ha borrado nada.')
+    password = os.environ.get('DSPACE_ADMIN_PASSWORD') or getpass.getpass(f'Contraseña de {args.admin}: ')
+    from dspace_rest import DSpaceREST
+    api = DSpaceREST(args.servidor, verbose=args.verbose)
+    api.login(args.admin, password)
+    for m in mapfiles:
+        r = dspace_cmd(args, 'import', '--delete', f'--eperson={args.admin}', f'--mapfile={m}')
+        if r.returncode != 0:
+            raise SystemExit(f'Ha fallado el borrado de {m}: revisa los mensajes de arriba.')
+        os.replace(m, m + '.deshecho')
+    if os.path.exists(estado_path):
+        os.replace(estado_path, estado_path + '.deshecho')
+    comunidad = api.find_top_community(COMUNIDAD)
+    if comunidad:
+        for col in api.collections_of(comunidad['id']):
+            if not api.items_in(col['id']):
+                api.delete(f'/core/collections/{col["id"]}')
+                print(f'  Borrada la colección vacía «{col.get("name")}»')
+    print(f'\nListo: borradas {n} experiencias. Ya puedes cargar las reales con el ETL.')
+
+
 def dspace_cmd(args, *params):
     exe = os.path.join(args.dspace, 'bin', 'dspace')
     print('  $ dspace ' + ' '.join(params))
@@ -736,7 +1174,7 @@ def dspace_cmd(args, *params):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--origen', required=True, help='carpeta descargada del Drive (o directamente «Públicas»)')
+    ap.add_argument('--origen', help='carpeta descargada del Drive (o directamente «Públicas»)')
     ap.add_argument('--admin', help='correo del administrador de DSpace (no hace falta con --solo-preparar)')
     ap.add_argument('--servidor', default='http://localhost:8080/server')
     ap.add_argument('--dspace', default='/dspace', help='carpeta de instalación de DSpace')
@@ -745,12 +1183,19 @@ def main():
     ap.add_argument('--geocodificar', action='store_true', help='buscar en OpenStreetMap las ciudades que no estén en la tabla')
     ap.add_argument('--sin-revision', action='store_true', help='colecciones nuevas sin paso de revisión')
     ap.add_argument('--reimportar', action='store_true', help='volver a importar experiencias ya cargadas')
+    ap.add_argument('--deshacer', action='store_true',
+                    help='borra de DSpace todo lo importado por el ETL (p. ej. los datos de prueba)')
     ap.add_argument('-v', '--verbose', action='store_true')
     args = ap.parse_args()
 
     os.makedirs(args.salida, exist_ok=True)
     args.cache_geo = os.path.join(args.salida, 'cache_geocodificacion.json')
     estado_path = os.path.join(args.salida, 'estado_etl.json')
+    if args.deshacer:
+        deshacer(args, estado_path)
+        return
+    if not args.origen:
+        ap.error('falta --origen (la carpeta «Públicas» descargada del Drive)')
     estado = json.load(open(estado_path, encoding='utf-8')) if os.path.exists(estado_path) else {}
     marca = datetime.now().strftime('%Y%m%d-%H%M%S')
     trabajo = os.path.join(args.salida, 'trabajo-' + marca)

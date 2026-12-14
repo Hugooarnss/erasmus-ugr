@@ -267,9 +267,10 @@ export class ErasmusDataService {
   private testimonio(item: any): Testimonio {
     const md = item.metadata;
     const place = first(md, 'dc.coverage.spatial');
+    // «Ciudad, País»; si el ETL solo conocía el país, el destino es «País»
     const [city, country] = place.includes(',')
       ? [place.substring(0, place.lastIndexOf(',')).trim(), place.substring(place.lastIndexOf(',') + 1).trim()]
-      : [place, ''];
+      : [place, place];
     const coords = coordsOf(md);
     return {
       uuid: item.uuid,

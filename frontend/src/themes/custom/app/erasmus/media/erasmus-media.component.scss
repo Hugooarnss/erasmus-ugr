@@ -344,3 +344,19 @@
     font-weight: 600;
   }
 }
+
+.ex-vid--embed iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.ex-docs--links {
+  margin-top: .5rem;
+}
+
+.ex-doc__icon--link {
+  background: var(--ex-sky-100);
+  color: var(--ex-blue);
+}

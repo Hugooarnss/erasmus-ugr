@@ -11,6 +11,10 @@ import {
   OnDestroy,
   PLATFORM_ID,
 } from '@angular/core';
+import {
+  DomSanitizer,
+  SafeResourceUrl,
+} from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import {
   of,
@@ -49,6 +53,16 @@ interface Documento {
   tamano: string;
 }
 
+/** Enlace externo de la experiencia (dc.relation.uri). Los de YouTube y Vimeo se incrustan. */
+interface Externo {
+  url: string;
+  dominio: string;
+  embed: SafeResourceUrl | null;
+}
+
+const YOUTUBE = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i;
+const VIMEO = /vimeo\.com\/(?:video\/)?(\d+)/i;
+
 const IMG = /\.(jpe?g|png|gif|webp|bmp)$/i;
 const VID = /\.(mp4|webm|mov|m4v|ogv)$/i;
 
@@ -77,6 +91,7 @@ export class ErasmusMediaComponent implements OnChanges, OnDestroy {
   fotos: Medio[] = [];
   videos: Medio[] = [];
   documentos: Documento[] = [];
+  externos: Externo[] = [];
   activa = 0;
   visor = false;
 
@@ -88,6 +103,7 @@ export class ErasmusMediaComponent implements OnChanges, OnDestroy {
     @Inject(PLATFORM_ID) platformId: object,
     private http: HttpClient,
     private erasmus: ErasmusDataService,
+    private sanitizer: DomSanitizer,
     private cdr: ChangeDetectorRef,
   ) {
     this.browser = isPlatformBrowser(platformId);
@@ -98,6 +114,7 @@ export class ErasmusMediaComponent implements OnChanges, OnDestroy {
       return;
     }
     this.limpiar();
+    this.externos = this.enlacesExternos();
     const api = `${this.appConfig.rest.baseUrl}/api/core`;
     this.subs.push(this.http.get<any>(`${api}/items/${this.item.uuid}/bundles`, { params: { size: '20' } }).pipe(
       map((res) => (res?._embedded?.bundles ?? []).find((b: any) => b.name === 'ORIGINAL')),
@@ -118,6 +135,11 @@ export class ErasmusMediaComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.limpiar();
+  }
+
+  /** Enlaces externos que no son vídeos incrustables. */
+  get enlaces(): Externo[] {
+    return this.externos.filter((e) => !e.embed);
   }
 
   // ---------------------------------------------------------------- visor
@@ -188,6 +210,26 @@ export class ErasmusMediaComponent implements OnChanges, OnDestroy {
   }
 
   // ------------------------------------------------------------- interno
+  private enlacesExternos(): Externo[] {
+    return (this.item.allMetadataValues('dc.relation.uri') ?? [])
+      .map((v) => (v || '').trim())
+      .filter((url) => /^https?:\/\//i.test(url))
+      .map((url) => {
+        const yt = YOUTUBE.exec(url);
+        const vm = VIMEO.exec(url);
+        // Solo se construyen URL de inserción a partir del identificador del vídeo (nunca la URL tal cual)
+        const embed = yt ? `https://www.youtube-nocookie.com/embed/${yt[1]}`
+          : vm ? `https://player.vimeo.com/video/${vm[1]}` : null;
+        let dominio = url;
+        try {
+          dominio = new URL(url).hostname.replace(/^www\./, '');
+        } catch {
+          // URL no válida: se muestra tal cual
+        }
+        return { url, dominio, embed: embed ? this.sanitizer.bypassSecurityTrustResourceUrl(embed) : null };
+      });
+  }
+
   private clasificar(bitstreams: any[]): void {
     for (const b of bitstreams) {
       const nombre: string = b.name ?? '';
@@ -231,6 +273,7 @@ export class ErasmusMediaComponent implements OnChanges, OnDestroy {
     this.fotos = [];
     this.videos = [];
     this.documentos = [];
+    this.externos = [];
     this.activa = 0;
     this.visor = false;
     this.estado = 'cargando';
