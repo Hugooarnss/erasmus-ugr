@@ -252,10 +252,23 @@ export class ErasmusExplorerComponent implements AfterViewInit, OnDestroy {
         }
         if (pendientes === 0) {
           strip.classList.toggle('is-empty', conFoto === 0);
-          popup.update();
+          this.recolocar(popup);
         }
       }));
     });
+  }
+
+  /**
+   * Recoloca la ventana tras cambiar su tamaño. No se usa popup.update(): Leaflet vuelve a pintar
+   * el contenido desde el HTML original y borraría las fotos que se acaban de cargar.
+   */
+  private recolocar(popup: any): void {
+    if (!popup.isOpen?.()) {
+      return;
+    }
+    popup._updateLayout?.();
+    popup._updatePosition?.();
+    popup._adjustPan?.();
   }
 
   private escape(s: string): string {

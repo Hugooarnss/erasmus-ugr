@@ -140,10 +140,29 @@ export class ErasmusDataService {
       this.thumbs.set(uuid, this.http.get<any>(`${base}/api/core/items/${uuid}/thumbnail`).pipe(
         map((b) => b?._links?.content?.href ?? null),
         catchError(() => of(null)),
+        // Sin miniatura generada (filter-media aún no ha pasado): se usa la primera foto original
+        switchMap((href) => href ? of(href) : this.primeraFoto(uuid)),
         shareReplay(1),
       ));
     }
     return this.thumbs.get(uuid).pipe(switchMap((href) => href ? this.imagen(href) : of(null)));
+  }
+
+  /** Enlace a la primera imagen del paquete ORIGINAL de un ítem, o null. */
+  private primeraFoto(uuid: string): Observable<string | null> {
+    const base = this.appConfig.rest.baseUrl;
+    return this.http.get<any>(`${base}/api/core/items/${uuid}/bundles`).pipe(
+      map((r) => (r?._embedded?.bundles ?? []).find((b: any) => b?.name === 'ORIGINAL')),
+      switchMap((b: any) => b?._links?.bitstreams?.href
+        ? this.http.get<any>(b._links.bitstreams.href, { params: { size: '20', embed: 'format' } })
+        : of(null)),
+      map((r: any) => {
+        const foto = (r?._embedded?.bitstreams ?? []).find((f: any) =>
+          (f?._embedded?.format?.mimetype ?? '').startsWith('image/') || /\.(jpe?g|png|gif|webp)$/i.test(f?.name ?? ''));
+        return foto?._links?.content?.href ?? null;
+      }),
+      catchError(() => of(null)),
+    );
   }
 
   /**
